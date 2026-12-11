@@ -42,6 +42,8 @@
 `budget_utilization_pct`, `cost_variance_7d_pct`, `cost_variance_30d_pct`,
 `anomaly_score`
 
+**Data processing note:** The `date` column is currently stored as text (`str`). It should be converted to a proper date/datetime format during data processing to support date-based analysis and time-series operations.
+
 ### Full column order (as reported)
 
 1. `date` — str
@@ -147,14 +149,30 @@ Provider distribution: AWS 18,250 · Azure 18,122 · GCP 18,378.
 
 ### 6.3 Formula validation
 
+The net cost formula was checked using:
+
+`net_cost = list_cost - discount_amount`
+
+| Validation metric | Result |
+|---|---:|
+| Total records checked | 54,750 |
+| Exact matches | 40,940 |
+| Records with a difference of $0.0001 | 13,810 |
+| Maximum absolute difference | $0.0001 |
+| Records within $0.01 tolerance | 54,750 |
+
+All records are within the $0.01 tolerance. The maximum residual difference is $0.0001, which is a small rounding difference in the dataset.
+
+The budget utilization formula was also validated:
+
+`budget_utilization_pct = forecast_monthly_cost / budget_amount`
+
 | Formula | Result |
 |---|---|
-| `net_cost = list_cost - discount_amount` | Holds (max difference 0.0001; consistent with 4-decimal rounding) |
-| `budget_utilization_pct = forecast_monthly_cost / budget_amount` | Holds (max difference 0.00005) |
-| `budget_utilization_pct = forecast_monthly_cost / budget_amount * 100` | Does **not** hold (max difference 3.51) |
+| Without multiplying by 100 | Holds (maximum difference 0.00005) |
+| Multiplying by 100 | Does not hold (maximum difference 3.51) |
 
-`budget_utilization_pct` is stored as a **ratio between 0 and 1**, not as a percentage.
-Its maximum value in the dataset is 0.0354 (= 3.54% utilisation).
+`budget_utilization_pct` is stored as a **ratio between 0 and 1**, not as a percentage. Its maximum value in the dataset is 0.0354 (= 3.54% utilisation).
 
 ### 6.4 Constant columns
 
