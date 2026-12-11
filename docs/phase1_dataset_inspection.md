@@ -5,8 +5,10 @@
 **Branch:** `dharaniya`
 **Date of inspection:** 2026-12-10
 
-> All figures below are the actual output of `inspect_data.py`. No values were estimated or assumed.
+> The findings in Sections 1–5 are the actual output of `inspect_data.py`. No values were estimated or assumed.
 > The dataset itself is excluded from Git via `.gitignore` (`data/`) and is not committed.
+>
+> **Additional validation:** the coverage and formula checks in Section 6 were performed separately on 2026-12-11.
 
 ---
 
@@ -121,12 +123,58 @@ py -3.14 inspect_data.py
 
 ---
 
-## 6. Summary
+## 6. Coverage and formula validation
+
+### 6.1 Date coverage
+
+| Check | Result |
+|---|---|
+| First date | 2023-01-01 |
+| Last date | 2023-12-31 |
+| Distinct dates | 365 |
+| Records per date | 150 (uniform) |
+
+The dataset covers the full calendar year 2023 (365 × 150 = 54,750 rows).
+
+### 6.2 Cloud providers and currency
+
+| Field | Values |
+|---|---|
+| `cloud_provider` | AWS, Azure, GCP |
+| `currency` | USD (all 54,750 rows) |
+
+Provider distribution: AWS 18,250 · Azure 18,122 · GCP 18,378.
+
+### 6.3 Formula validation
+
+| Formula | Result |
+|---|---|
+| `net_cost = list_cost - discount_amount` | Holds (max difference 0.0001; consistent with 4-decimal rounding) |
+| `budget_utilization_pct = forecast_monthly_cost / budget_amount` | Holds (max difference 0.00005) |
+| `budget_utilization_pct = forecast_monthly_cost / budget_amount * 100` | Does **not** hold (max difference 3.51) |
+
+`budget_utilization_pct` is stored as a **ratio between 0 and 1**, not as a percentage.
+Its maximum value in the dataset is 0.0354 (= 3.54% utilisation).
+
+### 6.4 Constant columns
+
+| Column | Observation |
+|---|---|
+| `is_anomaly` | Always `0` in all 54,750 rows |
+| `budget_status` | Always `under` in all 54,750 rows |
+| `budget_utilization_pct` | Range 0.0000 – 0.0354, so no record exceeds its budget |
+
+Note: `anomaly_score` still varies (0.0112 – 0.6878) even though `is_anomaly` is `0`
+for every row.
+
+---
+
+## 7. Summary
 
 - The dataset is clean on the two basic checks: **no missing values** and **no duplicate rows**.
-- It contains **54,750 daily cost records** across **40 columns**, covering billing,
+- It contains **54,750 row-level cloud cost records** across **40 columns**, covering billing,
   discount, savings, budget, and anomaly fields.
 - Column typing looks correct for analysis: identifiers and labels are text, calendar
-  parts and flags are integers, and monetary/percentage measures are decimals.
+  parts and flags are integers, and monetary and ratio-based measures are decimals.
 - `data/` remains excluded from version control; only the inspection script and this
   report are committed.
