@@ -1,6 +1,6 @@
  # 1.Review Findings Across All 40 Columns
 - **Columns That Can Map Directly or Closely to FOCUS Fields:**
-date (derives ChargePeriodStart and exclusive ChargePeriodEnd), cloud_provider (ProviderName), account_id (BillingAccountId), project_id (SubAccountId), region (RegionId / RegionName), service (ServiceName and ServiceCategory with value mapping), resource_type (ResourceType), usage_quantity (ConsumedQuantity), usage_unit (ConsumedUnit), list_cost (ListCost), amortized_cost (EffectiveCost), currency (BillingCurrency), and tags (Tags, if structured as key-value pairs).
+date (derives ChargePeriodStart and exclusive ChargePeriodEnd), cloud_provider (ProviderName), account_id (BillingAccountId), project_id (SubAccountId), region (RegionId / RegionName), service (ServiceName and ServiceCategory with value mapping), resource_type (ResourceType), usage_quantity (ConsumedQuantity), usage_unit (ConsumedUnit), list_cost (ListCost), amortized_cost (EffectiveCost), currency (BillingCurrency), and tags (Tags, tags need conversion from key-value strings into FOCUS-compatible JSON.).
 
 - **Mappings Needing Further Validation:**
 
@@ -17,9 +17,9 @@ Confirm whether account_id is the billing/payer account (BillingAccountId) or a 
 service must be mapped to FOCUS's controlled ServiceCategory values rather than copied raw, and region needs validation to see if it holds standardized region IDs (RegionId) or display names (RegionName).
 
    - **Savings & discounts (reserved_savings, savings_plan_savings, spot_savings, discount_amount):** 
-FOCUS tracks commitment discounts via CommitmentDiscountId, CommitmentDiscountType, CommitmentDiscountCategory, and CommitmentDiscountStatus, plus ChargeCategory (Usage, Purchase, Credit, Adjustment, Tax) rather than separate provider-specific savings columns.
+FOCUS tracks commitment discounts via CommitmentDiscountId, CommitmentDiscountType, CommitmentDiscountCategory, and CommitmentDiscountStatus, plus ChargeCategory (cannot be reliably inferred from cost signs alone) rather than separate provider-specific savings columns.
 
-- **FOCUS-Required / Core Fields Missing or Unconfirmed in This Dataset:** Key FOCUS fields such as BillingPeriodStart, BillingPeriodEnd, ChargeCategory, BilledCost, and InvoiceIssuerName do not have direct 1:1 columns in this 40-column list. They must either be derived/defaulted during ingestion (e.g., BillingPeriodStart/BillingPeriodEnd from month boundaries, ChargeCategory inferred from cost/usage/credit signs) or kept in staging/marts if not present in the source.
+- **FOCUS-Required / Core Fields Missing or Unconfirmed in This Dataset:** Key FOCUS fields such as ContractedCost, Publisher, PricingQuantity, PricingUnit and BillingAccountName, BillingPeriodStart, BillingPeriodEnd, ChargeCategory, BilledCost, and InvoiceIssuer do not have direct 1:1 columns in this 40-column list. They must either be derived/defaulted during ingestion (e.g., BillingPeriodStart/BillingPeriodEnd from month boundaries, ChargeCategory inferred from cost/usage/credit signs) or kept in staging/marts if not present in the source.
 
 - **Non-FOCUS Analytical & Budget Fields:** Calendar helper columns (year, month, day, day_of_week, is_month_start, is_month_end), organizational dimensions (environment, business_unit, department, cost_center), budget/forecast/anomaly metrics (forecast_monthly_cost, budget_amount, budget_utilization_pct, budget_status, cost_variance_7d_pct, cost_variance_30d_pct, anomaly_score, is_anomaly), and coverage percentages (savings_plan_coverage_pct, reserved_instance_coverage_pct, discount_rate_pct) are not standard FOCUS columns; retain them in dbt/OLAP analytical tables or FOCUS extension (x_) columns rather than forcing them into core FOCUS fields.
 
@@ -33,7 +33,7 @@ FOCUS tracks commitment discounts via CommitmentDiscountId, CommitmentDiscountTy
 | day_of_week	| None (Calendar attribute)	| Unavailable	| No direct FOCUS field; keep in dbt/dashboard models if needed. |
 | is_month_start	| None (Calendar flag)	| Unavailable	| No direct FOCUS field; analytics helper flag only. |
 | is_month_end	| None (Calendar flag)	| Unavailable	| No direct FOCUS field; analytics helper flag only. |
-| cloud_provider	| ProviderName | Tentative	| Maps to ProviderName once provider naming/casing is verified against FOCUS conventions.
+| cloud_provider	| Provider | Tentative	| Maps to ProviderName once provider naming/casing is verified against FOCUS conventions.
 | account_id	| BillingAccountId	| Tentative |	Likely BillingAccountId, but confirm whether account_id is the billing account or a sub-account in multi-account setups.|
 | project_id	| SubAccountId	| Tentative	| Often corresponds to SubAccountId (e.g., project/subscription/child account); verify exact account hierarchy semantics. |
 | environment	| None (Extension / Tag) |	Unavailable	| Not a core FOCUS column; retain as a dbt dimension or FOCUS extension (x_environment).|
@@ -52,8 +52,8 @@ FOCUS tracks commitment discounts via CommitmentDiscountId, CommitmentDiscountTy
 | discount_amount |	None (Derived / Credit context)	| Unavailable |	FOCUS represents discounts through cost/price columns (ListCost, ContractedCost, BilledCost, EffectiveCost) and ChargeCategory (Credit), not a standalone discount amount column. |
 | net_cost	| BilledCost (or EffectiveCost) |	Tentative	| Do not force without checking whether net_cost excludes upfront amortization (BilledCost) or includes it (EffectiveCost). |
 | on_demand_cost | None (Pricing/Rate context) | Unavailable | No direct FOCUS cost column for on-demand-only cost; evaluate via pricing/commitment fields or keep in analytics. |
-| reserved_savings |	CommitmentDiscountType / Extension	 | Tentative |	FOCUS uses commitment columns (CommitmentDiscountId, CommitmentDiscountType, CommitmentDiscountCategory, CommitmentDiscountStatus) rather than separate savings dollar columns.|
-|savings_plan_savings	 | CommitmentDiscountType / Extension	| Tentative	| Same as reserved_savings: map commitment discount metadata to FOCUS commitment columns and keep raw savings figures in analytics/extensions if needed. |
+| reserved_savings |		None (Analytics / Extension) | Tentative |	FOCUS uses commitment columns (CommitmentDiscountId, CommitmentDiscountType, CommitmentDiscountCategory, CommitmentDiscountStatus) rather than separate savings dollar columns.|
+|savings_plan_savings	 | None (Analytics / Extension)	| Tentative	| Same as reserved_savings: map commitment discount metadata to FOCUS commitment columns and keep raw savings figures in analytics/extensions if needed. |
 |spot_savings	| None (Pricing/Extension)	| Unavailable	| No direct FOCUS savings-amount column; spot pricing belongs in pricing/SKU/extension context rather than a core FOCUS cost field. |
 | amortized_cost	| EffectiveCost	| Tentative	| Matches the concept of EffectiveCost (discounts + amortized commitment fees), pending confirmation of exact amortization rules. |
 | forecast_monthly_cost	| None (Forecast metric)	| Unavailable	| Forecasts are planning figures, not FOCUS actual charges; keep in dbt/BI forecasting models. |
