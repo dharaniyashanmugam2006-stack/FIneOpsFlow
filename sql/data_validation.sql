@@ -189,6 +189,8 @@ SELECT
     COUNT(*) FILTER (WHERE budget_amount IS NULL) AS null_budget_records
 FROM read_csv_auto('data/raw/cloud_budget_2023_dataset.csv');
 
+
+
 -- Validation 21: Reconcile main dataset with daily summary
 
 WITH main_daily AS (
@@ -197,13 +199,10 @@ WITH main_daily AS (
         account_id,
         cloud_provider,
         environment,
-        ROUND(SUM(net_cost), 4) AS calculated_net_cost
+        ROUND(SUM(net_cost), 4) AS calculated_net_cost,
+        1 AS main_present
     FROM read_csv_auto('data/raw/cloud_budget_2023_dataset.csv')
-    GROUP BY
-        CAST(date AS DATE),
-        account_id,
-        cloud_provider,
-        environment
+    GROUP BY 1, 2, 3, 4
 ),
 summary_daily AS (
     SELECT
@@ -211,16 +210,21 @@ summary_daily AS (
         account_id,
         cloud_provider,
         environment,
-        ROUND(total_net_cost, 4) AS summary_net_cost
+        ROUND(total_net_cost, 4) AS summary_net_cost,
+        1 AS summary_present
     FROM read_csv_auto('data/raw/cloud_budget_2023_dataset_daily_account_summary.csv')
 )
 SELECT
     COUNT(*) AS total_groups,
     COUNT(*) FILTER (
-        WHERE ABS(m.calculated_net_cost - s.summary_net_cost) <= 0.01
+        WHERE m.main_present = 1
+          AND s.summary_present = 1
+          AND ABS(m.calculated_net_cost - s.summary_net_cost) <= 0.01
     ) AS matching_groups,
     COUNT(*) FILTER (
-        WHERE ABS(m.calculated_net_cost - s.summary_net_cost) > 0.01
+        WHERE m.main_present IS NULL
+           OR s.summary_present IS NULL
+           OR ABS(m.calculated_net_cost - s.summary_net_cost) > 0.01
     ) AS mismatched_groups
 FROM main_daily m
 FULL OUTER JOIN summary_daily s
@@ -228,6 +232,7 @@ FULL OUTER JOIN summary_daily s
     AND m.account_id = s.account_id
     AND m.cloud_provider = s.cloud_provider
     AND m.environment = s.environment;
+
 
 -- Validation 22: Reconcile main dataset with monthly summary
 
@@ -237,7 +242,8 @@ WITH main_monthly AS (
         month,
         account_id,
         environment,
-        ROUND(SUM(net_cost), 4) AS calculated_net_cost
+        ROUND(SUM(net_cost), 4) AS calculated_net_cost,
+        1 AS main_present
     FROM read_csv_auto('data/raw/cloud_budget_2023_dataset.csv')
     GROUP BY year, month, account_id, environment
 ),
@@ -247,16 +253,21 @@ summary_monthly AS (
         month,
         account_id,
         environment,
-        ROUND(total_net_cost, 4) AS summary_net_cost
+        ROUND(total_net_cost, 4) AS summary_net_cost,
+        1 AS summary_present
     FROM read_csv_auto('data/raw/cloud_budget_2023_dataset_monthly_account_summary.csv')
 )
 SELECT
     COUNT(*) AS total_groups,
     COUNT(*) FILTER (
-        WHERE ABS(m.calculated_net_cost - s.summary_net_cost) <= 0.01
+        WHERE m.main_present = 1
+          AND s.summary_present = 1
+          AND ABS(m.calculated_net_cost - s.summary_net_cost) <= 0.01
     ) AS matching_groups,
     COUNT(*) FILTER (
-        WHERE ABS(m.calculated_net_cost - s.summary_net_cost) > 0.01
+        WHERE m.main_present IS NULL
+           OR s.summary_present IS NULL
+           OR ABS(m.calculated_net_cost - s.summary_net_cost) > 0.01
     ) AS mismatched_groups
 FROM main_monthly m
 FULL OUTER JOIN summary_monthly s
@@ -264,6 +275,7 @@ FULL OUTER JOIN summary_monthly s
     AND m.month = s.month
     AND m.account_id = s.account_id
     AND m.environment = s.environment;
+
 
 -- Validation 23: Reconcile daily summary row counts
 
@@ -273,28 +285,40 @@ WITH main_daily AS (
         account_id,
         cloud_provider,
         environment,
-        COUNT(*) AS actual_row_count
+        COUNT(*) AS actual_row_count,
+        1 AS main_present
     FROM read_csv_auto('data/raw/cloud_budget_2023_dataset.csv')
-    GROUP BY
-        CAST(date AS DATE),
+    GROUP BY 1, 2, 3, 4
+),
+summary_daily AS (
+    SELECT
+        CAST(date AS DATE) AS usage_date,
         account_id,
         cloud_provider,
-        environment
+        environment,
+        row_count,
+        1 AS summary_present
+    FROM read_csv_auto('data/raw/cloud_budget_2023_dataset_daily_account_summary.csv')
 )
 SELECT
     COUNT(*) AS total_groups,
     COUNT(*) FILTER (
-        WHERE m.actual_row_count = s.row_count
+        WHERE m.main_present = 1
+          AND s.summary_present = 1
+          AND m.actual_row_count = s.row_count
     ) AS matching_groups,
     COUNT(*) FILTER (
-        WHERE m.actual_row_count <> s.row_count
+        WHERE m.main_present IS NULL
+           OR s.summary_present IS NULL
+           OR m.actual_row_count <> s.row_count
     ) AS mismatched_groups
 FROM main_daily m
-JOIN read_csv_auto('data/raw/cloud_budget_2023_dataset_daily_account_summary.csv') s
-    ON m.usage_date = CAST(s.date AS DATE)
+FULL OUTER JOIN summary_daily s
+    ON m.usage_date = s.usage_date
     AND m.account_id = s.account_id
     AND m.cloud_provider = s.cloud_provider
     AND m.environment = s.environment;
+
 
 -- Validation 24: Reconcile monthly summary row counts
 
@@ -304,20 +328,35 @@ WITH main_monthly AS (
         month,
         account_id,
         environment,
-        COUNT(*) AS actual_row_count
+        COUNT(*) AS actual_row_count,
+        1 AS main_present
     FROM read_csv_auto('data/raw/cloud_budget_2023_dataset.csv')
     GROUP BY year, month, account_id, environment
+),
+summary_monthly AS (
+    SELECT
+        year,
+        month,
+        account_id,
+        environment,
+        row_count,
+        1 AS summary_present
+    FROM read_csv_auto('data/raw/cloud_budget_2023_dataset_monthly_account_summary.csv')
 )
 SELECT
     COUNT(*) AS total_groups,
     COUNT(*) FILTER (
-        WHERE m.actual_row_count = s.row_count
+        WHERE m.main_present = 1
+          AND s.summary_present = 1
+          AND m.actual_row_count = s.row_count
     ) AS matching_groups,
     COUNT(*) FILTER (
-        WHERE m.actual_row_count <> s.row_count
+        WHERE m.main_present IS NULL
+           OR s.summary_present IS NULL
+           OR m.actual_row_count <> s.row_count
     ) AS mismatched_groups
 FROM main_monthly m
-JOIN read_csv_auto('data/raw/cloud_budget_2023_dataset_monthly_account_summary.csv') s
+FULL OUTER JOIN summary_monthly s
     ON m.year = s.year
     AND m.month = s.month
     AND m.account_id = s.account_id

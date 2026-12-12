@@ -77,12 +77,18 @@ The following checks were performed:
 - Cloud providers: AWS, Azure and GCP.
 - Currency: USD across all 54,750 records.
 
+
 ### Summary reconciliation
 
-- All 24,446 daily groups matched the main dataset's calculated net costs within $0.01 tolerance.
-- All 360 monthly groups matched the main dataset's calculated net costs within $0.01 tolerance.
-- All daily summary row counts matched the corresponding main dataset groups.
-- All monthly summary row counts matched the corresponding main dataset groups.
+The daily and monthly summary datasets were reconciled against the main billing dataset using FULL OUTER JOIN operations and explicit dataset-presence checks.
+
+- Daily cost reconciliation: all 24,446 groups matched within $0.01 tolerance; 0 mismatches or missing groups.
+- Monthly cost reconciliation: all 360 groups matched within $0.01 tolerance; 0 mismatches or missing groups.
+- Daily row-count reconciliation: all 24,446 groups matched; 0 mismatches or missing groups.
+- Monthly row-count reconciliation: all 360 groups matched; 0 mismatches or missing groups.
+
+These checks verify both matching values and the presence of corresponding groups in both datasets.
+
 
 ## 5. Final Cost Reconciliation
 
@@ -108,7 +114,7 @@ These observations should be considered during the next project phases.
 
 The SQL validation activity confirmed that the supplied main cloud billing dataset and its daily and monthly summary datasets are consistent across the tested record counts, cost calculations and aggregation levels.
 
-All 25 numbered SQL validation checks were executed. The results provide a foundation for the next stage of FinOpsFlow, including data standardization, Parquet generation and analytical database integration.
+All 25 numbered SQL validation checks were executed. The four group-level reconciliation checks were strengthened using FULL OUTER JOIN and explicit presence markers, and all four passed with zero mismatches.
 
 **Prepared by:** Naseema Shaik  
 **Group:** 90 – Batch 24
