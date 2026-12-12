@@ -48,7 +48,6 @@ These fields do not have direct one-to-one source columns identified in the curr
 | BillingCurrency | currency | Validate ISO 4217 currency format. |
 | ChargePeriodStart | date | Validate date granularity and timezone. |
 | ChargePeriodEnd | date | Derive exclusive end timestamp after validating timezone and daily granularity. |
-| ContractedCost | None identified | No direct candidate identified. |
 | EffectiveCost | amortized_cost | Confirm amortization and discount treatment. |
 | ListCost | list_cost | Validate cost calculation semantics. |
 | Provider | cloud_provider | Validate provider naming and format. |
