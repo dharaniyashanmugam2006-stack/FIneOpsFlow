@@ -19,7 +19,49 @@ service must be mapped to FOCUS's controlled ServiceCategory values rather than 
    - **Savings & discounts (reserved_savings, savings_plan_savings, spot_savings, discount_amount):** 
 FOCUS tracks commitment discounts via CommitmentDiscountId, CommitmentDiscountType, CommitmentDiscountCategory, and CommitmentDiscountStatus, plus ChargeCategory (cannot be reliably inferred from cost signs alone) rather than separate provider-specific savings columns.
 
-- **FOCUS-Required / Core Fields Missing or Unconfirmed in This Dataset:** Key FOCUS fields such as ContractedCost, Publisher, PricingQuantity, PricingUnit and BillingAccountName, BillingPeriodStart, BillingPeriodEnd, ChargeCategory, BilledCost, InvoiceIssuer, ChargeClass and ChargeDescription do not have direct 1:1 columns in this 40-column list. They must either be derived/defaulted during ingestion (e.g., BillingPeriodStart/BillingPeriodEnd can only be derived from calendar month boundaries if the billing period is confirmed to follow calendar months, ChargeCategory requires reliable source information or validated business rules.) or kept in staging/marts if not present in the source.
+### FOCUS Required Fields – Availability and Mapping Status
+
+According to the FOCUS 1.2 specification, mandatory fields must be included in a compliant Cost and Usage dataset. The following classification identifies fields that have possible mappings and fields for which no direct source column is available in our dataset.
+
+**1. Mandatory FOCUS fields with no direct source column identified:**
+
+- BillingAccountName
+- BillingPeriodStart
+- BillingPeriodEnd
+- ChargeCategory
+- ChargeClass
+- ChargeDescription
+- ContractedCost
+- InvoiceIssuer
+- PricingQuantity
+- PricingUnit
+- Publisher
+
+These fields do not have direct one-to-one source columns identified in the current dataset. They should not be populated with unsupported assumptions. Any derivation requires reliable source information or validated business rules.
+
+**2. Mandatory FOCUS fields with possible mappings requiring validation:**
+
+| FOCUS field | Possible dataset column | Validation required |
+|---|---|---|
+| BilledCost | net_cost | Confirm billing and amortization semantics. |
+| BillingAccountId | account_id | Confirm billing account hierarchy. |
+| BillingCurrency | currency | Validate ISO 4217 currency format. |
+| ChargePeriodStart | date | Validate date granularity and timezone. |
+| ChargePeriodEnd | date | Derive exclusive end timestamp after validating timezone and daily granularity. |
+| ContractedCost | None identified | No direct candidate identified. |
+| EffectiveCost | amortized_cost | Confirm amortization and discount treatment. |
+| ListCost | list_cost | Validate cost calculation semantics. |
+| Provider | cloud_provider | Validate provider naming and format. |
+| ServiceCategory | service | Map service values to FOCUS categories. |
+| ServiceName | service | Validate service naming semantics. |
+
+These are candidate mappings, not confirmed mappings. They require further validation before being used in the standardized FOCUS output.
+
+**3. Conditional and recommended FOCUS fields:**
+
+Other FOCUS fields have Conditional or Recommended feature levels. Examples include RegionId, RegionName, ResourceType, ConsumedQuantity, ConsumedUnit, Tags, and ServiceSubcategory. Their availability should be evaluated based on the source data and applicable FOCUS requirements.
+
+The mapping table above documents the current candidate mappings and limitations. Fields without reliable source information should remain unavailable rather than being populated with invented values.
 
 - **Non-FOCUS Analytical & Budget Fields:** Calendar helper columns (year, month, day, day_of_week, is_month_start, is_month_end), organizational dimensions (environment, business_unit, department, cost_center), budget/forecast/anomaly metrics (forecast_monthly_cost, budget_amount, budget_utilization_pct, budget_status, cost_variance_7d_pct, cost_variance_30d_pct, anomaly_score, is_anomaly), and coverage percentages (savings_plan_coverage_pct, reserved_instance_coverage_pct, discount_rate_pct) are not standard FOCUS columns; retain them in dbt/OLAP analytical tables or FOCUS extension (x_) columns rather than forcing them into core FOCUS fields.
 
