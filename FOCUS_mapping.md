@@ -90,7 +90,7 @@ The mapping table above documents the current candidate mappings and limitations
 | savings_plan_coverage_pct	| None (Derived metric) |	Unavailable	| Coverage percentage is a derived FinOps KPI, not a FOCUS raw charge column. |
 | reserved_instance_coverage_pct	| None (Derived metric)	| Unavailable	| Coverage percentage is a derived FinOps KPI, not a FOCUS raw charge column. |
 | discount_rate_pct	| None (Derived metric)	| Unavailable	| Percentage rate is not a standard FOCUS cost column; compute from cost/price fields if needed. |
-| discount_amount |	None (Derived / Credit context)	| Unavailable |	FOCUS represents discounts through cost/price columns (ListCost, ContractedCost, BilledCost, EffectiveCost) and ChargeCategory (Credit), not a standalone discount amount column. |
+FOCUS represents cost differences through its cost and pricing fields. ChargeCategory classifies the nature of a charge; discount_amount should not automatically be mapped to Credit without supporting billing information.
 | net_cost	| BilledCost (or EffectiveCost) |	Tentative	| Do not force without checking whether net_cost excludes upfront amortization (BilledCost) or includes it (EffectiveCost). |
 | on_demand_cost | None (Pricing/Rate context) | Unavailable | No direct FOCUS cost column for on-demand-only cost; evaluate via pricing/commitment fields or keep in analytics. |
 | reserved_savings |		None (Analytics / Extension) | Unavailable |	FOCUS uses commitment columns (CommitmentDiscountId, CommitmentDiscountType, CommitmentDiscountCategory, CommitmentDiscountStatus) rather than separate savings dollar columns.|
