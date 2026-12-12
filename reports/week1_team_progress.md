@@ -40,13 +40,12 @@
 
 - Complete DuckDB database creation and CSV loading.
 - Review and integrate the DuckDB database deliverables.
-- Correct and verify the remaining group-level SQL reconciliation checks.
 - Complete Phase 1 integration and review.
 
 ## 5. Next Steps
 
 - Follow up on the pending DuckDB setup.
-- Verify SQL reconciliation results after correcting the group-level checks.
+- Include the verified SQL reconciliation results in the Phase 1 integration and mid-review preparation.
 - Validate the integrated Phase 1 outputs.
 - Prepare for the mid-project review.
 
