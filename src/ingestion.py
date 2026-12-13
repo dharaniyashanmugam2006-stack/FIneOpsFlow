@@ -28,26 +28,35 @@ DATASETS = {
 def load_datasets():
 
     if not SCHEMA_PATH.exists():
-        raise FileNotFoundError(f"Schema not found: {SCHEMA_PATH}")
+        raise FileNotFoundError(
+            f"Schema not found: {SCHEMA_PATH}"
+        )
 
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
 
     connection = duckdb.connect(str(DB_PATH))
 
     try:
+        # Step 1: Validate all three CSV datasets.
+
         for table_name, details in DATASETS.items():
 
             csv_path = ROOT / "data" / "raw" / details["file"]
 
             if not csv_path.exists():
-                raise FileNotFoundError(f"Dataset not found: {csv_path}")
+                raise FileNotFoundError(
+                    f"Dataset not found: {csv_path}"
+                )
 
             staging_table = f"staging_{table_name}"
 
-            connection.execute(f"""
+            connection.execute(
+                f"""
                 CREATE OR REPLACE TEMP TABLE {staging_table} AS
                 SELECT * FROM read_csv_auto(?)
-            """, [str(csv_path)])
+                """,
+                [str(csv_path)]
+            )
 
             actual_rows = connection.execute(
                 f"SELECT COUNT(*) FROM {staging_table}"
@@ -71,29 +80,41 @@ def load_datasets():
                     f"found {actual_columns}"
                 )
 
-        # Create the main billing table if it does not exist.
+        # Step 2: Create the main billing table if it does not exist.
+
         schema_sql = SCHEMA_PATH.read_text(encoding="utf-8")
         connection.execute(schema_sql)
 
-        # Replace tables only after all three CSV files pass validation.
+        # Step 3: Load the datasets inside a transaction.
+
         connection.execute("BEGIN TRANSACTION")
 
         try:
-            for table_name in DATASETS:
+
+            for table_name, details in DATASETS.items():
 
                 if table_name == "cloud_billing":
-                    # Preserve the existing main table if it already has data.
+
                     existing_rows = connection.execute(
                         "SELECT COUNT(*) FROM cloud_billing"
                     ).fetchone()[0]
 
                     if existing_rows == 0:
+
                         connection.execute("""
                             INSERT INTO cloud_billing BY NAME
                             SELECT * FROM staging_cloud_billing
                         """)
 
+                    elif existing_rows != details["rows"]:
+
+                        raise ValueError(
+                            f"cloud_billing has {existing_rows} rows; "
+                            f"expected {details['rows']}"
+                        )
+
                 else:
+
                     connection.execute(f"""
                         CREATE OR REPLACE TABLE {table_name} AS
                         SELECT * FROM staging_{table_name}
@@ -105,9 +126,12 @@ def load_datasets():
             connection.execute("ROLLBACK")
             raise
 
+        # Step 4: Display final row counts.
+
         print("\nAll datasets verified and loaded successfully!")
 
         for table_name, details in DATASETS.items():
+
             count = connection.execute(
                 f"SELECT COUNT(*) FROM {table_name}"
             ).fetchone()[0]
