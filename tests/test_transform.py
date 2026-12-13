@@ -26,6 +26,19 @@ class TestParseTagString(unittest.TestCase):
     def test_trailing_semicolon_is_tolerated(self):
         self.assertEqual(parse_tag_string("a=1;b=2;"), {"a": "1", "b": "2"})
 
+    def test_middle_empty_segment_is_skipped(self):
+        self.assertEqual(parse_tag_string("a=1;;b=2"), {"a": "1", "b": "2"})
+
+    def test_leading_trailing_and_middle_empty_segments_are_skipped(self):
+        self.assertEqual(parse_tag_string(";;a=1;;b=2;;"), {"a": "1", "b": "2"})
+
+    def test_whitespace_only_segment_is_skipped(self):
+        self.assertEqual(parse_tag_string("a=1;  ;b=2"), {"a": "1", "b": "2"})
+
+    def test_only_separators_raises(self):
+        with self.assertRaises(ValueError):
+            parse_tag_string(";;")
+
     def test_whitespace_is_trimmed(self):
         self.assertEqual(parse_tag_string(" a = 1 ; b = 2 "), {"a": "1", "b": "2"})
 

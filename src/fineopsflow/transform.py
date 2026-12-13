@@ -25,6 +25,10 @@ def identity(value: str) -> str:
 def parse_tag_string(value: str) -> dict[str, str]:
     """Parse the dataset's ``"k=v;k=v;..."`` tag string into a dict.
 
+    Surrounding whitespace is trimmed from each segment, key and value. Empty
+    segments are skipped, so a trailing ``';'`` or a middle ``';;'`` is
+    tolerated.
+
     Raises ``ValueError`` on malformed input instead of guessing, so a silent
     data corruption can never reach the output.
 
@@ -32,6 +36,8 @@ def parse_tag_string(value: str) -> dict[str, str]:
     -------
     >>> parse_tag_string("team=Mobile;bu=Finance")
     {'team': 'Mobile', 'bu': 'Finance'}
+    >>> parse_tag_string("a=1;;b=2;")
+    {'a': '1', 'b': '2'}
     """
     if value is None:
         raise ValueError("tag value is None")
@@ -44,7 +50,7 @@ def parse_tag_string(value: str) -> dict[str, str]:
     for raw_segment in value.split(";"):
         segment = raw_segment.strip()
         if not segment:
-            # Tolerate a trailing ';' but nothing else.
+            # Skip empty segments: trailing ';' or ';;' in the middle.
             continue
         if "=" not in segment:
             raise ValueError(f"malformed tag segment (no '='): {segment!r}")
@@ -65,8 +71,9 @@ def parse_tag_string(value: str) -> dict[str, str]:
 def tags_to_json(value: str) -> str:
     """Convert the tag string into a compact, deterministic JSON object.
 
-    Keys are sorted so repeated runs produce byte-identical output; values are
-    preserved exactly as stored.
+    Keys are sorted so repeated runs produce byte-identical output. Surrounding
+    whitespace is trimmed from tag keys and values before they are preserved in
+    the JSON output.
     """
     parsed = parse_tag_string(value)
     return json.dumps(parsed, sort_keys=True, separators=(",", ":"), ensure_ascii=False)

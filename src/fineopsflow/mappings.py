@@ -133,8 +133,9 @@ CONFIRMED_MAPPINGS: tuple[Mapping, ...] = (
         status="confirmed",
         notes=(
             "Semicolon key=value string converted to a JSON object. Keys are "
-            "sorted for deterministic output; original keys and values are "
-            "preserved unchanged."
+            "sorted for deterministic output. Surrounding whitespace is trimmed "
+            "from tag keys and values before they are preserved in the JSON "
+            "output."
         ),
     ),
 )
