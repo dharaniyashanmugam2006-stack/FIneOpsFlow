@@ -34,7 +34,7 @@
 | V-09 | Identity mappings are byte-identical to source | PASS | 9 columns checked |
 | V-10 | ListCost preserves exact decimal text and totals | PASS | row mismatches=0; source sum=526500.2138 output sum=526500.2138 |
 | V-11 | ConsumedQuantity preserves exact decimal text | PASS | row mismatches=0; min=2.3163 max=285.3471 mean=83.9565 |
-| V-12 | Tags are valid JSON and preserve source key/value pairs | PASS | all 54750 rows parsed; distinct key counts=[5] |
+| V-12 | Tags are valid JSON and preserve source key/value pairs | PASS | all 54750 rows parsed; distinct key counts=[5]; source key/value pairs preserved after the configured whitespace trimming |
 | V-13 | Raw dataset SHA-256 unchanged during the run | PASS | before=b5c3c9d433583384e7145f22ea8946758c5a0e5ef970a837d281f6e5defe8359 after=b5c3c9d433583384e7145f22ea8946758c5a0e5ef970a837d281f6e5defe8359 |
 | V-14 | Aggregate baselines match Phase 1 measurements | PASS | sha_matches_baseline=True; list_cost_sum=526500.2138 qty_min=2.3163 qty_max=285.3471 qty_mean=83.9565 |
 | V-15 | Deterministic output (repeat run is byte-identical) | PASS | first=4c793bda1a09f3bd... second=4c793bda1a09f3bd... |
@@ -52,7 +52,7 @@
 | `RegionId` | `region` | Conditional | AWS-style region codes (us-east-1, ap-south-1, ...) are used for Azure and GCP rows too. Preserved as-is; known data-quality limitation of the source dataset. |
 | `ConsumedQuantity` | `usage_quantity` | Conditional | Original decimal text preserved verbatim. Approved by the team lead together with ConsumedUnit. |
 | `ConsumedUnit` | `usage_unit` | Conditional | Raw unit strings preserved EXACTLY (GB-month, vCPU-hours, request-million, ...). FOCUS unit-format normalisation has NOT been performed and needs further validation. |
-| `Tags` | `tags` | Conditional | Semicolon key=value string converted to a JSON object. Keys are sorted for deterministic output; original keys and values are preserved unchanged. |
+| `Tags` | `tags` | Conditional | Semicolon key=value string converted to a JSON object. Keys are sorted for deterministic output; tag keys and tag values are preserved after trimming surrounding whitespace. |
 
 ## 4. Mandatory FOCUS 1.2 fields NOT implemented
 

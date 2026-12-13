@@ -106,4 +106,4 @@ The mapping table above documents the current candidate mappings and limitations
 | anomaly_score |	None (Derived anomaly metric)	| Unavailable	| Anomaly scoring belongs in analytics/monitoring pipelines, not raw FOCUS schema. |
 | is_anomaly |	None (Derived anomaly flag)	| Unavailable	| Anomaly indicator flag belongs in analytics/monitoring pipelines, not raw FOCUS schema. |
 | currency	| BillingCurrency	| Tentative	| Likely maps to BillingCurrency; confirm ISO 4217 currency code format (e.g., USD). |
-| tags	| Tags / Extension	| Tentative	| Maps to tag representation if stored as structured key-value pairs; validate format (JSON/map/string) before normalizing. |
+| tags	| Tags / Extension	| Tentative	| Maps to tag representation if stored as structured key-value pairs; validate format (JSON/map/string) before normalizing. Tag keys and tag values are preserved after trimming surrounding whitespace. |
