@@ -1,83 +1,76 @@
-
-import os
-import streamlit as st
+﻿from pathlib import Path
 import duckdb
-import pandas as pd
+import streamlit as st
+
+ROOT = Path(__file__).resolve().parents[1]
+DB_PATH = ROOT / "database" / "finops.duckdb"
 
 st.set_page_config(
     page_title="FinOpsFlow Dashboard",
-    page_icon="☁️",
+    page_icon="💰",
     layout="wide"
 )
 
-st.title("☁️ FinOpsFlow")
-st.subheader("Cloud Cost Analytics Dashboard")
+st.title("💰 FinOpsFlow")
+st.subheader("Cloud Cost Intelligence Dashboard")
 
-# Create database folder if it does not exist
-os.makedirs("database", exist_ok=True)
+if not DB_PATH.exists():
+    st.error("Database not found. Run python src/ingestion.py first.")
+    st.stop()
 
-# Connect to DuckDB
-connection = duckdb.connect("database/finops.duckdb")
+connection = duckdb.connect(str(DB_PATH), read_only=True)
 
-# Create billing table
-connection.execute("""
-CREATE TABLE IF NOT EXISTS cloud_billing (
-    billing_date DATE,
-    cloud_provider VARCHAR,
-    service_name VARCHAR,
-    customer_name VARCHAR,
-    cost DOUBLE
-)
-""")
+try:
+    table_exists = connection.execute("""
+        SELECT COUNT(*)
+        FROM information_schema.tables
+        WHERE table_name = 'cloud_billing'
+    """).fetchone()[0]
 
-# Insert sample data only if the table is empty
-count = connection.execute(
-    "SELECT COUNT(*) FROM cloud_billing"
-).fetchone()[0]
+    if not table_exists:
+        st.error("Billing table not found. Run ingestion first.")
+        st.stop()
 
-if count == 0:
-    connection.execute("""
-    INSERT INTO cloud_billing VALUES
-    ('2026-12-01', 'AWS', 'EC2', 'Customer A', 120.50),
-    ('2026-12-01', 'Azure', 'Storage', 'Customer B', 80.00),
-    ('2026-12-02', 'GCP', 'Compute Engine', 'Customer A', 150.75),
-    ('2026-12-02', 'AWS', 'S3', 'Customer C', 45.25),
-    ('2026-12-03', 'Azure', 'Virtual Machines', 'Customer A', 200.00)
-    """)
+    df = connection.execute("""
+        SELECT * FROM cloud_billing
+    """).df()
 
-# Read billing data
-df = connection.execute(
-    "SELECT * FROM cloud_billing"
-).df()
+finally:
+    connection.close()
 
-connection.close()
+if df.empty:
+    st.warning("No billing records available.")
+    st.stop()
 
-# Dashboard metrics
-total_cost = df["cost"].sum()
-total_customers = df["customer_name"].nunique()
+df["date"] = __import__("pandas").to_datetime(df["date"])
+
+total_cost = df["net_cost"].sum()
+total_accounts = df["account_id"].nunique()
 total_providers = df["cloud_provider"].nunique()
 
 col1, col2, col3 = st.columns(3)
 
-col1.metric("Total Cloud Cost", f"${total_cost:,.2f}")
-col2.metric("Total Customers", total_customers)
+col1.metric("Total Net Cost", f"{total_cost:,.2f}")
+col2.metric("Total Accounts", total_accounts)
 col3.metric("Cloud Providers", total_providers)
 
-# Provider cost analysis
 st.subheader("Cloud Provider Cost Analysis")
-provider_cost = df.groupby("cloud_provider")["cost"].sum()
+provider_cost = df.groupby("cloud_provider")["net_cost"].sum()
 st.bar_chart(provider_cost)
 
-# Customer cost analysis
-st.subheader("Customer Cost Analysis")
-customer_cost = df.groupby("customer_name")["cost"].sum()
-st.bar_chart(customer_cost)
+st.subheader("Account-wise Cost Analysis")
+account_cost = (
+    df.groupby("account_id")["net_cost"]
+    .sum()
+    .sort_values(ascending=False)
+)
+st.bar_chart(account_cost)
 
-# Daily cost analysis
 st.subheader("Daily Cloud Cost Trend")
-daily_cost = df.groupby("billing_date")["cost"].sum()
+daily_cost = df.groupby("date")["net_cost"].sum()
 st.line_chart(daily_cost)
 
-# Billing records
-st.subheader("Billing Records")
+st.subheader("Cloud Billing Records")
 st.dataframe(df, use_container_width=True)
+
+st.caption(f"Displaying {len(df):,} actual billing records.")
