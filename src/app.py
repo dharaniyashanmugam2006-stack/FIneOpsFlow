@@ -23,7 +23,7 @@ if not DB_PATH.exists():
     st.error("Database not found. Run python src/ingestion.py first.")
     st.stop()
 
-# Read billing data
+# Connect to DuckDB
 connection = duckdb.connect(str(DB_PATH), read_only=True)
 
 try:
@@ -86,19 +86,17 @@ account_cost = (
 
 st.bar_chart(account_cost)
 
-# Daily cloud cost trend - complete year
+# Daily cloud cost trend
 st.subheader("Daily Cloud Cost Trend")
 
 daily_cost = (
-    df.groupby("date", as_index=False)["net_cost"]
+    df.groupby("date")["net_cost"]
     .sum()
-    .sort_values("date")
+    .sort_index()
 )
 
-daily_cost = daily_cost.set_index("date")
-
 st.caption(
-    f"Showing daily costs from "
+    f"Daily data covers "
     f"{daily_cost.index.min().strftime('%d %b %Y')} "
     f"to {daily_cost.index.max().strftime('%d %b %Y')} "
     f"({len(daily_cost)} days)."
@@ -108,10 +106,24 @@ st.line_chart(
     daily_cost,
     x_label="Date",
     y_label="Daily Net Cost (USD)",
-    use_container_width=True
+    height=400
 )
 
-# Billing records
+# Monthly cloud cost trend
+st.subheader("Monthly Cloud Cost Trend")
+
+monthly_cost = daily_cost.resample("MS").sum()
+
+monthly_cost.index = monthly_cost.index.strftime("%b %Y")
+
+st.bar_chart(
+    monthly_cost,
+    x_label="Month",
+    y_label="Monthly Net Cost (USD)",
+    height=350
+)
+
+# Cloud billing records
 st.subheader("Cloud Billing Records")
 
 st.dataframe(
