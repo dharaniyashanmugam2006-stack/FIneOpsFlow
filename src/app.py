@@ -1,11 +1,14 @@
 ﻿from pathlib import Path
+
 import duckdb
 import pandas as pd
 import streamlit as st
 
+# Project and database paths
 ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = ROOT / "database" / "finops.duckdb"
 
+# Page configuration
 st.set_page_config(
     page_title="FinOpsFlow Dashboard",
     page_icon="💰",
@@ -15,10 +18,12 @@ st.set_page_config(
 st.title("💰 FinOpsFlow")
 st.subheader("Cloud Cost Intelligence Dashboard")
 
+# Check database
 if not DB_PATH.exists():
     st.error("Database not found. Run python src/ingestion.py first.")
     st.stop()
 
+# Read billing data
 connection = duckdb.connect(str(DB_PATH), read_only=True)
 
 try:
@@ -33,7 +38,9 @@ try:
         st.stop()
 
     df = connection.execute("""
-        SELECT * FROM cloud_billing
+        SELECT *
+        FROM cloud_billing
+        ORDER BY date
     """).df()
 
 finally:
@@ -43,8 +50,10 @@ if df.empty:
     st.warning("No billing records available.")
     st.stop()
 
+# Convert date column
 df["date"] = pd.to_datetime(df["date"])
 
+# KPI calculations
 total_cost = df["net_cost"].sum()
 total_accounts = df["account_id"].nunique()
 total_providers = df["cloud_provider"].nunique()
@@ -55,24 +64,60 @@ col1.metric("Total Net Cost", f"${total_cost:,.2f}")
 col2.metric("Total Accounts", total_accounts)
 col3.metric("Cloud Providers", total_providers)
 
+# Cloud provider analysis
 st.subheader("Cloud Provider Cost Analysis")
-provider_cost = df.groupby("cloud_provider")["net_cost"].sum()
+
+provider_cost = (
+    df.groupby("cloud_provider")["net_cost"]
+    .sum()
+    .sort_values(ascending=False)
+)
+
 st.bar_chart(provider_cost)
 
+# Account-wise analysis
 st.subheader("Account-wise Cost Analysis")
+
 account_cost = (
     df.groupby("account_id")["net_cost"]
     .sum()
     .sort_values(ascending=False)
 )
+
 st.bar_chart(account_cost)
 
+# Daily cloud cost trend - complete year
 st.subheader("Daily Cloud Cost Trend")
-daily_cost = df.groupby("date")["net_cost"].sum()
-st.line_chart(daily_cost)
 
+daily_cost = (
+    df.groupby("date", as_index=False)["net_cost"]
+    .sum()
+    .sort_values("date")
+)
+
+daily_cost = daily_cost.set_index("date")
+
+st.caption(
+    f"Showing daily costs from "
+    f"{daily_cost.index.min().strftime('%d %b %Y')} "
+    f"to {daily_cost.index.max().strftime('%d %b %Y')} "
+    f"({len(daily_cost)} days)."
+)
+
+st.line_chart(
+    daily_cost,
+    x_label="Date",
+    y_label="Daily Net Cost (USD)",
+    use_container_width=True
+)
+
+# Billing records
 st.subheader("Cloud Billing Records")
-st.dataframe(df.head(1000), use_container_width=True)
+
+st.dataframe(
+    df.head(1000),
+    use_container_width=True
+)
 
 st.caption(
     f"Showing 1,000 of {len(df):,} actual billing records."
