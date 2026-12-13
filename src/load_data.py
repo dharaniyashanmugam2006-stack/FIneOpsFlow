@@ -1,4 +1,4 @@
-﻿from ingestion import load_billing_data
+﻿from ingestion import load_datasets
 
 if __name__ == "__main__":
-    load_billing_data()
+    load_datasets()

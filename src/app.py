@@ -1,5 +1,6 @@
 ﻿from pathlib import Path
 import duckdb
+import pandas as pd
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -42,7 +43,7 @@ if df.empty:
     st.warning("No billing records available.")
     st.stop()
 
-df["date"] = __import__("pandas").to_datetime(df["date"])
+df["date"] = pd.to_datetime(df["date"])
 
 total_cost = df["net_cost"].sum()
 total_accounts = df["account_id"].nunique()
@@ -50,7 +51,7 @@ total_providers = df["cloud_provider"].nunique()
 
 col1, col2, col3 = st.columns(3)
 
-col1.metric("Total Net Cost", f"{total_cost:,.2f}")
+col1.metric("Total Net Cost", f"${total_cost:,.2f}")
 col2.metric("Total Accounts", total_accounts)
 col3.metric("Cloud Providers", total_providers)
 
@@ -71,6 +72,8 @@ daily_cost = df.groupby("date")["net_cost"].sum()
 st.line_chart(daily_cost)
 
 st.subheader("Cloud Billing Records")
-st.dataframe(df, use_container_width=True)
+st.dataframe(df.head(1000), use_container_width=True)
 
-st.caption(f"Displaying {len(df):,} actual billing records.")
+st.caption(
+    f"Showing 1,000 of {len(df):,} actual billing records."
+)
