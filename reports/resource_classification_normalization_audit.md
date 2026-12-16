@@ -106,11 +106,13 @@ Sample identifiers include acct-001, acct-002, and project-001 through project-0
 
 | Provider | Original Type | Candidate Normalized Resource | Status |
 |---|---|---|---|
-| AWS | VM | Amazon EC2 | Synthetic candidate |
-| Azure | VM | Azure Virtual Machines | Synthetic candidate |
-| GCP | VM | Google Compute Engine | Synthetic candidate |
+| AWS | VM | Amazon EC2 | Synthetic candidate – implemented |
+| Azure | VM | Azure Virtual Machines | Synthetic candidate – implemented |
+| GCP | VM | Google Compute Engine | Considered candidate – not implemented |
 
 These mappings are plausible provider-specific classifications. However, the existing dataset does not contain sufficient native identifiers to verify individual resources.
+
+The AWS and Azure mappings are implemented as synthetic mapping metadata. The GCP mapping is listed only as a considered candidate and has not been implemented.
 
 They must therefore be treated as synthetic mapping metadata, not verified source attributes.
 
