@@ -1,0 +1,3 @@
+﻿source_provider,source_resource_type,source_service,normalized_resource_type,normalization_status,is_synthetic,mapping_basis,limitation
+AWS,VM,Compute,Amazon EC2,synthetic_candidate,true,Provider-specific candidate classification for generic VM records under Compute,Not verified using AWS resource IDs or instance types
+Azure,VM,Compute,Azure Virtual Machines,synthetic_candidate,true,Provider-specific candidate classification for generic VM records under Compute,Not verified using Azure resource IDs or VM sizes
