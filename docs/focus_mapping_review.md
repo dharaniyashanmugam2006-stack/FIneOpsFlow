@@ -223,7 +223,7 @@ The fields with no valid source are the three listed in §3.4 (`BillingAccountNa
 
 ---
 
-## 8. Team lead review requirements
+## 8. Team review requirements
 
 | ID | Team decision / review question | Fields | Count |
 |---|---|---|---:|
@@ -265,7 +265,7 @@ from invented values or from the cloud-provider name without explicit approval.
 | Datasets modified | **No** |
 | Other documentation modified | **No** |
 | FOCUS spec version changed | **No** — remains 1.2 |
-| Status | Draft — awaiting team lead review; not approved for implementation |
+| Status | Draft — awaiting team review and documented decisions; not approved for implementation |
 
 *Prepared 2026-12-16 from `src/fineopsflow/mappings.py`, `src/fineopsflow/config.py`,
 `FOCUS_mapping.md`, `docs/focus_gap_analysis_report.md`, the Phase 1 inspection/profiling
