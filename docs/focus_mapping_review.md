@@ -6,7 +6,7 @@
 **Date:** 2026-12-16
 **Branch:** `dharaniya-phase2`
 **FOCUS version analysed:** **1.2** (as stated in `FOCUS_mapping.md`; no version change proposed)
-**Document status:** Draft for mentor review — **no mapping in this document is approved or implemented**
+**Document status:** Draft for team lead review — **no mapping in this document is approved or implemented**
 
 ---
 
@@ -24,7 +24,7 @@ It also states **how the 13 fields were identified**, separates direct candidate
 and rule-based proposals, lists the unavailable fields, and records the assumptions and evidence
 behind every proposal.
 
-> Nothing in this document is a decision. Every proposal below requires explicit mentor approval
+> Nothing in this document is a decision. Every proposal below requires an explicit documented team decision
 > before it may be implemented in `src/fineopsflow/`.
 
 ---
@@ -122,19 +122,19 @@ Conditional.
 
 | # | FOCUS Field | Possible Source Column | Proposed Mapping | Justification | Approval Status |
 |---:|---|---|---|---|---|
-| 1 | `BilledCost` | `net_cost` | `BilledCost = net_cost` | `net_cost` is the post-discount cost: `net_cost = list_cost - discount_amount` holds for all 54,750 rows to within $0.0001. FOCUS `BilledCost` is the invoiced amount inclusive of discounts and excluding upfront amortisation. No invoice exists to reconcile, so the semantics remain unproven. | **Pending — requires mentor approval (A1)** |
-| 2 | `ContractedCost` | `net_cost` | `ContractedCost = net_cost` | FOCUS 1.2 makes `ContractedCost` mandatory (cost after negotiated discounts, before commitment amortisation). `net_cost` is the only post-discount column. **Conflict to flag:** the same column would also feed `BilledCost`; no negotiated-price evidence exists. | **Pending — requires mentor approval (A2)** |
-| 3 | `EffectiveCost` | `amortized_cost` | `EffectiveCost = amortized_cost` | `amortized_cost` is the only amortised-cost column (mean 6.4726; always below `net_cost`, ratio 0.5165–0.9997). The concept aligns with FOCUS `EffectiveCost` (amortised commitment cost), but the amortisation method is undocumented. | **Pending — requires mentor approval (A3)** |
-| 4 | `ChargeCategory` | *(none)* | Constant `Usage` for all 54,750 rows | No charge-type column exists. All cost measures are non-negative and the grid is complete (365 dates × 150 rows), so no credit/refund/tax rows are visible — but absence of negatives is not proof that every row is a usage charge. A constant value is an assumption, not a calculation. | **Pending — requires mentor approval (A4); no source column** |
-| 5 | `ChargeClass` | *(none)* | Constant `NULL` for all rows; if correction rows exist, `Correction` only for corrections to previously invoiced billing periods | FOCUS 1.2: mandatory; **MUST** be `NULL` for rows that are not corrections and for corrections within the current billing period; **MUST** be `Correction` for corrections to previously invoiced billing periods. The dataset contains no correction indicator; the mentor must confirm no such records exist. | **Pending — requires mentor approval (A5); no source column** |
-| 6 | `ChargeDescription` | *(none — textual rule)* | Rule: `"{service} - {resource_type}"` (e.g. `Storage - ObjectStorage`), **or** `NULL` if the mentor prefers | No description field exists. FOCUS 1.2 permits `NULL` but states values **SHOULD NOT** be null; a meaningful description is preferred. Generated text is a synthetic rule, not source data, so the rule must be approved. | **Pending — requires mentor approval (A6); no source column** |
-| 7 | `ChargePeriodStart` | `date` | `date` at `00:00:00Z` (ISO 8601 timestamp) | `date` is complete: 365 distinct days, 150 rows/day, 0 nulls, covering 2023-01-01 → 2023-12-31. FOCUS requires a Date/Time; daily granularity implies a midnight boundary. Timezone and granularity confirmation is still required. | **Pending — requires mentor approval (A11)** |
-| 8 | `ChargePeriodEnd` | `date` | `(date + 1 day)` at `00:00:00Z` — exclusive end | FOCUS charge periods are half-open `[Start, End)`. One row per date with 150 rows/day supports a 1-day period. Boundary check: 2023-12-31 → 2024-01-01T00:00:00Z. | **Pending — requires mentor approval (A11)** |
-| 9 | `BillingPeriodStart` | `date` | First day of the calendar month of `date`, `00:00:00Z` | All 12 months are complete: 28-day months → 4,200 rows, 30-day → 4,500, 31-day → 4,650. Assumes billing periods are calendar months. | **Pending — requires mentor approval (A11)** |
-| 10 | `BillingPeriodEnd` | `date` | First day of the following month, `00:00:00Z` — exclusive | Same evidence as row 9; exclusive month boundary. 2023-12-31 → 2024-01-01T00:00:00Z. | **Pending — requires mentor approval (A11)** |
-| 11 | `PricingQuantity` | `usage_quantity` | `PricingQuantity = usage_quantity` | Numeric and complete (min 2.3163, max 285.3471, mean 83.9565). However `usage_quantity` is a **consumed** quantity; no unit-price column exists to prove priced quantity equals consumed quantity. Using it here also assumes the same column can serve `ConsumedQuantity` (already approved) simultaneously. | **Pending — requires mentor approval (A9)** |
-| 12 | `PricingUnit` | `usage_unit` | `PricingUnit = usage_unit` — raw values, **not normalised** | 7 values: `DB-hours`, `GB`, `GB-month`, `container-hours`, `query-hours`, `request-million`, `vCPU-hours`. FOCUS unit-format normalisation has not been performed; an approved unit vocabulary is required. | **Pending — requires mentor approval (A9)** |
-| 13 | `ServiceCategory` | `service` | Lookup from the 7 `service` values (`Analytics`, `Compute`, `Container`, `Database`, `Networking`, `Serverless`, `Storage`) to the FOCUS 1.2 `ServiceCategory` enum | `service` is a category label, not a SKU. Mapping to the controlled vocabulary is a classification: the exact enum strings must be copied from the FOCUS 1.2 specification and the 7→N lookup approved. Note `Container` and `Serverless` may overlap with `Compute`. | **Pending — requires mentor approval (A10)** |
+| 1 | `BilledCost` | `net_cost` | `BilledCost = net_cost` | `net_cost` is the post-discount cost: `net_cost = list_cost - discount_amount` holds for all 54,750 rows to within $0.0001. FOCUS `BilledCost` is the invoiced amount inclusive of discounts and excluding upfront amortisation. No invoice exists to reconcile, so the semantics remain unproven. | **Pending — requires team lead review (A1)** |
+| 2 | `ContractedCost` | `net_cost` | `ContractedCost = net_cost` | FOCUS 1.2 makes `ContractedCost` mandatory (cost after negotiated discounts, before commitment amortisation). `net_cost` is the only post-discount column. **Conflict to flag:** the same column would also feed `BilledCost`; no negotiated-price evidence exists. | **Pending — requires team lead review (A2)** |
+| 3 | `EffectiveCost` | `amortized_cost` | `EffectiveCost = amortized_cost` | `amortized_cost` is the only amortised-cost column (mean 6.4726; always below `net_cost`, ratio 0.5165–0.9997). The concept aligns with FOCUS `EffectiveCost` (amortised commitment cost), but the amortisation method is undocumented. | **Pending — requires team lead review (A3)** |
+| 4 | `ChargeCategory` | *(none)* | Constant `Usage` for all 54,750 rows | No charge-type column exists. All cost measures are non-negative and the grid is complete (365 dates × 150 rows), so no credit/refund/tax rows are visible — but absence of negatives is not proof that every row is a usage charge. A constant value is an assumption, not a calculation. | **Pending — requires team lead review (A4); no source column** |
+| 5 | `ChargeClass` | *(none)* | Constant `NULL` for all rows; if correction rows exist, `Correction` only for corrections to previously invoiced billing periods | FOCUS 1.2: mandatory; **MUST** be `NULL` for rows that are not corrections and for corrections within the current billing period; **MUST** be `Correction` for corrections to previously invoiced billing periods. The dataset contains no correction indicator; the team must determine whether any such records exist. | **Pending — requires team lead review (A5); no source column** |
+| 6 | `ChargeDescription` | *(none — textual rule)* | Rule: `"{service} - {resource_type}"` (e.g. `Storage - ObjectStorage`), **or** `NULL` if the team decides | No description field exists. FOCUS 1.2 permits `NULL` but states values **SHOULD NOT** be null; a meaningful description is preferred. Generated text is a synthetic rule, not source data, so the rule must be approved. | **Pending — requires team lead review (A6); no source column** |
+| 7 | `ChargePeriodStart` | `date` | `date` at `00:00:00Z` (ISO 8601 timestamp) | `date` is complete: 365 distinct days, 150 rows/day, 0 nulls, covering 2023-01-01 → 2023-12-31. FOCUS requires a Date/Time; daily granularity implies a midnight boundary. Timezone and granularity confirmation is still required. | **Pending — requires team lead review (A11)** |
+| 8 | `ChargePeriodEnd` | `date` | `(date + 1 day)` at `00:00:00Z` — exclusive end | FOCUS charge periods are half-open `[Start, End)`. One row per date with 150 rows/day supports a 1-day period. Boundary check: 2023-12-31 → 2024-01-01T00:00:00Z. | **Pending — requires team lead review (A11)** |
+| 9 | `BillingPeriodStart` | `date` | First day of the calendar month of `date`, `00:00:00Z` | All 12 months are complete: 28-day months → 4,200 rows, 30-day → 4,500, 31-day → 4,650. Assumes billing periods are calendar months. | **Pending — requires team lead review (A11)** |
+| 10 | `BillingPeriodEnd` | `date` | First day of the following month, `00:00:00Z` — exclusive | Same evidence as row 9; exclusive month boundary. 2023-12-31 → 2024-01-01T00:00:00Z. | **Pending — requires team lead review (A11)** |
+| 11 | `PricingQuantity` | `usage_quantity` | `PricingQuantity = usage_quantity` | Numeric and complete (min 2.3163, max 285.3471, mean 83.9565). However `usage_quantity` is a **consumed** quantity; no unit-price column exists to prove priced quantity equals consumed quantity. Using it here also assumes the same column can serve `ConsumedQuantity` (already approved) simultaneously. | **Pending — requires team lead review (A9)** |
+| 12 | `PricingUnit` | `usage_unit` | `PricingUnit = usage_unit` — raw values, **not normalised** | 7 values: `DB-hours`, `GB`, `GB-month`, `container-hours`, `query-hours`, `request-million`, `vCPU-hours`. FOCUS unit-format normalisation has not been performed; an approved unit vocabulary is required. | **Pending — requires team lead review (A9)** |
+| 13 | `ServiceCategory` | `service` | Lookup from the 7 `service` values (`Analytics`, `Compute`, `Container`, `Database`, `Networking`, `Serverless`, `Storage`) to the FOCUS 1.2 `ServiceCategory` enum | `service` is a category label, not a SKU. Mapping to the controlled vocabulary is a classification: the exact enum strings must be copied from the FOCUS 1.2 specification and the 7→N lookup approved. Note `Container` and `Serverless` may overlap with `Compute`. | **Pending — requires team lead review (A10)** |
 
 **Every one of the 13 rows is pending.** No row in this table is implemented.
 
@@ -157,8 +157,7 @@ Conditional.
 ### B. Possible derivations from existing columns (4 fields)
 
 All four derive deterministically from `date`. They are **conditionally derivable** — not
-implemented — until the mentor confirms daily charge-period semantics, UTC timezone and
-calendar-month billing periods.
+implemented — until the team validates and approves the daily charge-period semantics, UTC timezone and calendar-month billing periods.
 
 | FOCUS field | Formula |
 |---|---|
@@ -167,7 +166,7 @@ calendar-month billing periods.
 | `BillingPeriodStart` | first day of month of `date` + `T00:00:00Z` |
 | `BillingPeriodEnd` | first day of next month + `T00:00:00Z` |
 
-### C. Mappings requiring mentor approval — rule-based, no source column (3 fields)
+### C. Mappings requiring team lead review — rule-based, no source column (3 fields)
 
 | FOCUS field | Proposed rule |
 |---|---|
@@ -216,7 +215,7 @@ The fields with no valid source are the three listed in §3.4 (`BillingAccountNa
 ### 7.3 Conflicts and open points flagged (not resolved here)
 
 1. **`net_cost` → both `BilledCost` and `ContractedCost`** — one column cannot independently
-   evidence two distinct mandatory fields without mentor confirmation.
+   evidence two distinct mandatory fields without a documented team decision.
 2. **`usage_quantity` → `PricingQuantity` while already mapped as `ConsumedQuantity`** — assumes
    consumed quantity equals priced quantity; no unit-price column exists.
 3. **No authoritative `ServiceCategory` enum in the repository** — the exact FOCUS 1.2 enum must
@@ -224,9 +223,9 @@ The fields with no valid source are the three listed in §3.4 (`BillingAccountNa
 
 ---
 
-## 8. Mentor approval requirements
+## 8. Team lead review requirements
 
-| ID | Question for the mentor | Fields | Count |
+| ID | Team decision / review question | Fields | Count |
 |---|---|---|---:|
 | A1 | May `net_cost` be used as `BilledCost`? | `BilledCost` | 1 |
 | A2 | May `net_cost` also serve as `ContractedCost`? | `ContractedCost` | 1 |
@@ -266,7 +265,7 @@ from invented values or from the cloud-provider name without explicit approval.
 | Datasets modified | **No** |
 | Other documentation modified | **No** |
 | FOCUS spec version changed | **No** — remains 1.2 |
-| Status | **Draft** — awaiting mentor review; not approved for implementation |
+| Status | Draft — awaiting team lead review; not approved for implementation |
 
 *Prepared 2026-12-16 from `src/fineopsflow/mappings.py`, `src/fineopsflow/config.py`,
 `FOCUS_mapping.md`, `docs/focus_gap_analysis_report.md`, the Phase 1 inspection/profiling
