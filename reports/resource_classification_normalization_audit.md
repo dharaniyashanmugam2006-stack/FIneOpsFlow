@@ -132,31 +132,37 @@ Exact provider-specific resource identification and instance-level comparisons r
 
 The mentor confirmed that synthetic data or metadata may be used where suitable provider-specific information is unavailable, and that the team may choose the approach best suited to the project.
 
-The team has selected the following approach:
+Based on this guidance, the team selected and implemented the following approach:
 
-1. Preserve the original billing dataset unchanged.
-2. Create a separate synthetic provider-resource mapping reference.
-3. Clearly label synthetic mappings.
-4. Retain original provider and resource_type values alongside normalized values.
-5. Avoid presenting synthetic mappings as verified source-provider information.
-6. Validate the mapping reference before integrating it into the normalization pipeline.
+1. Preserved the original billing dataset unchanged.
+2. Created a separate synthetic provider-resource mapping reference.
+3. Clearly labelled synthetic mappings.
+4. Retained original provider and resource_type values alongside normalized values.
+5. Avoided presenting synthetic mappings as verified source-provider information.
+6. Validated the mapping reference before integrating it into the normalization pipeline.
 
 This approach allows FinOpsFlow to demonstrate provider-specific classification while maintaining source-data traceability.
 
-## 7. Implementation Plan
+## 7. Implementation Summary
 
-1. Design a separate provider-resource mapping reference.
-2. Define the mapping rules and document their assumptions.
-3. Add a synthetic indicator and mapping basis.
-4. Test the mapping against the existing billing records.
-5. Integrate the mapping into the normalization layer.
-6. Verify that original billing values remain unchanged.
+The selected approach was implemented through the following steps:
+
+1. Created a separate provider-resource mapping reference.
+2. Defined the mapping rules and documented their assumptions and limitations.
+3. Added synthetic indicators and mapping-basis information.
+4. Tested the mapping against the existing billing records.
+5. Integrated the mapping into the resource normalization module.
+6. Verified that original billing values remained unchanged and that the output row count matched the source dataset.
+
+The implementation results and validation details are documented in Section 9.
 
 ## 8. Conclusion
 
 The audit identified limitations in the existing dataset's provider-specific resource classification. Although the dataset supports general cloud cost analytics, it does not provide enough native identifiers to confirm every generic resource type as a specific cloud resource.
 
-Following the mentor's approval, the team will use a separate, clearly documented synthetic mapping reference while preserving the original billing dataset.
+Following the mentor's approval, the team implemented a separate, clearly documented synthetic mapping reference while preserving the original billing dataset.
+
+The implementation is limited to AWS VM records under Compute and Azure VM records under Compute. These are synthetic candidate classifications, not verified provider-native resource mappings. GCP records remain unchanged.
 
 **Audit status:** Completed. Synthetic mapping approach implemented and validated; see Section 9.
 
