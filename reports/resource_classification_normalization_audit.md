@@ -1,4 +1,4 @@
-﻿# Cloud Resource Classification and AWS EC2/Azure VM Normalization Audit
+# Cloud Resource Classification and AWS EC2/Azure VM Normalization Audit
 
 **Project:** FinOpsFlow – Cloud Cost Intelligence & Unit Economics Engine  
 **Group:** 90 | **Batch:** 24  

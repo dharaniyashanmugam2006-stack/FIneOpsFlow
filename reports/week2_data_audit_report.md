@@ -1,6 +1,6 @@
-# Week 2 â€“ Data Quality and Dimension Audit Report
+# Week 2 – Data Quality and Dimension Audit Report
 
-**Project:** FinOpsFlow â€“ Cloud Cost Intelligence & Unit Economics Engine
+**Project:** FinOpsFlow – Cloud Cost Intelligence & Unit Economics Engine
 **Internship:** Infotact Data Analytics
 **Group:** 90 | **Batch:** 24
 **Audit Date:** 17 December 2026
@@ -51,7 +51,7 @@ Additional checks:
 
 **Finding:** `account_id` is not globally unique. Use `(cloud_provider, account_id)` to identify an account within this dataset.
 
-## 5. Accountâ€“Project Relationship Audit
+## 5. Account–Project Relationship Audit
 
 - Total provider-account combinations: 30.
 - Distinct project IDs: 15.
@@ -106,7 +106,7 @@ Expected tag keys observed:
 
 **Finding:** No missing or malformed tag records were detected by these checks. Duplicate tag keys and consistency of every tag against its corresponding source column were not fully audited.
 
-## 9. Providerâ€“Serviceâ€“Resource Matrix Audit
+## 9. Provider–Service–Resource Matrix Audit
 
 The matrix grouped records by cloud provider, service, and resource type.
 

@@ -1,4 +1,4 @@
-﻿"""Provider-specific resource classification using an explicit synthetic reference.
+"""Provider-specific resource classification using an explicit synthetic reference.
 
 The source billing CSV is read-only. Original columns and values are preserved.
 Synthetic candidate classifications are clearly labelled and never presented
