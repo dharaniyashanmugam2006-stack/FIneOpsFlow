@@ -41,6 +41,7 @@ behind every proposal.
 | Profiling report | `reports/data_profiling_report.md` | Independent dataset observations |
 | Validation report | `reports/data_validation_report.md` | SQL reconciliation and data-quality checks |
 | Raw dataset (read-only) | `data/raw/cloud_budget_2023_dataset.csv` | 54,750 rows × 40 columns — used only to confirm column existence and statistics |
+| Official FOCUS 1.2 specification | `https://focus.finops.org/docs/specification/v1-2/columns/` | Field definitions, allowed values and feature levels referenced in §11 |
 
 ---
 
@@ -120,21 +121,23 @@ Conditional.
 
 ## 5. Mapping review table — the 13 pending fields
 
+Official FOCUS 1.2 definitions for the fields discussed below are linked in §11.
+
 | # | FOCUS Field | Possible Source Column | Proposed Mapping | Justification | Approval Status |
 |---:|---|---|---|---|---|
-| 1 | `BilledCost` | `net_cost` | `BilledCost = net_cost` | `net_cost` is the post-discount cost: `net_cost = list_cost - discount_amount` holds for all 54,750 rows to within $0.0001. FOCUS `BilledCost` is the invoiced amount inclusive of discounts and excluding upfront amortisation. No invoice exists to reconcile, so the semantics remain unproven. | **Pending — requires team lead review (A1)** |
-| 2 | `ContractedCost` | `net_cost` | `ContractedCost = net_cost` | FOCUS 1.2 makes `ContractedCost` mandatory (cost after negotiated discounts, before commitment amortisation). `net_cost` is the only post-discount column. **Conflict to flag:** the same column would also feed `BilledCost`; no negotiated-price evidence exists. | **Pending — requires team lead review (A2)** |
-| 3 | `EffectiveCost` | `amortized_cost` | `EffectiveCost = amortized_cost` | `amortized_cost` is the only amortised-cost column (mean 6.4726; always below `net_cost`, ratio 0.5165–0.9997). The concept aligns with FOCUS `EffectiveCost` (amortised commitment cost), but the amortisation method is undocumented. | **Pending — requires team lead review (A3)** |
-| 4 | `ChargeCategory` | *(none)* | Constant `Usage` for all 54,750 rows | No charge-type column exists. All cost measures are non-negative and the grid is complete (365 dates × 150 rows), so no credit/refund/tax rows are visible — but absence of negatives is not proof that every row is a usage charge. A constant value is an assumption, not a calculation. | **Pending — requires team lead review (A4); no source column** |
+| 1 | `BilledCost` | `net_cost` | `BilledCost = net_cost` | FOCUS `BilledCost` is the charge serving as the basis for invoicing, inclusive of reduced rates and discounts, while excluding amortisation of relevant prepaid purchases. `net_cost = list_cost - discount_amount` is mathematically validated for all 54,750 rows (within $0.0001), but this proves only the arithmetic relationship, not invoice-level `BilledCost` semantics. Invoice reconciliation evidence is missing. | **Pending — requires team lead review (A1)** |
+| 2 | `ContractedCost` | `net_cost` | `ContractedCost = net_cost` | FOCUS `ContractedCost` is calculated as `ContractedUnitPrice × PricingQuantity` and represents negotiated/contracted pricing; it defaults to `ListCost` when negotiated discounts do not apply. `net_cost` alone does not establish either the contracted unit price or the pricing quantity. Using the same `net_cost` candidate for both `BilledCost` and `ContractedCost` creates an unresolved semantic conflict. | **Pending — requires team lead review (A2)** |
+| 3 | `EffectiveCost` | `amortized_cost` | `EffectiveCost = amortized_cost` | FOCUS `EffectiveCost` includes applicable reduced rates, discounts and the proportional amortised portion of relevant prepaid purchases allocated to eligible charges. The calculation method behind `amortized_cost` is undocumented, so its name and observed values (mean 6.4726; always below `net_cost`, ratio 0.5165–0.9997) are insufficient to prove FOCUS compliance. | **Pending — requires team lead review (A3)** |
+| 4 | `ChargeCategory` | *(none)* | Constant `Usage` for all 54,750 rows | FOCUS `ChargeCategory` identifies the nature of how a charge is billed and has five official values: `Usage`, `Purchase`, `Tax`, `Credit`, `Adjustment`. No charge-type column exists. Non-negative cost measures and complete daily coverage (365 dates × 150 rows) do not prove that every row is `Usage`: the absence of visible negative, credit or adjustment rows is not evidence of charge type. The constant `Usage` proposal is therefore an unapproved assumption. | **Pending — requires team lead review (A4); no source column** |
 | 5 | `ChargeClass` | *(none)* | Constant `NULL` for all rows; if correction rows exist, `Correction` only for corrections to previously invoiced billing periods | FOCUS 1.2: mandatory; **MUST** be `NULL` for rows that are not corrections and for corrections within the current billing period; **MUST** be `Correction` for corrections to previously invoiced billing periods. The dataset contains no correction indicator; the team must determine whether any such records exist. | **Pending — requires team lead review (A5); no source column** |
 | 6 | `ChargeDescription` | *(none — textual rule)* | Rule: `"{service} - {resource_type}"` (e.g. `Storage - ObjectStorage`), **or** `NULL` if the team decides | No description field exists. FOCUS 1.2 permits `NULL` but states values **SHOULD NOT** be null; a meaningful description is preferred. Generated text is a synthetic rule, not source data, so the rule must be approved. | **Pending — requires team lead review (A6); no source column** |
 | 7 | `ChargePeriodStart` | `date` | `date` at `00:00:00Z` (ISO 8601 timestamp) | `date` is complete: 365 distinct days, 150 rows/day, 0 nulls, covering 2023-01-01 → 2023-12-31. FOCUS requires a Date/Time; daily granularity implies a midnight boundary. Timezone and granularity confirmation is still required. | **Pending — requires team lead review (A11)** |
 | 8 | `ChargePeriodEnd` | `date` | `(date + 1 day)` at `00:00:00Z` — exclusive end | FOCUS charge periods are half-open `[Start, End)`. One row per date with 150 rows/day supports a 1-day period. Boundary check: 2023-12-31 → 2024-01-01T00:00:00Z. | **Pending — requires team lead review (A11)** |
-| 9 | `BillingPeriodStart` | `date` | First day of the calendar month of `date`, `00:00:00Z` | All 12 months are complete: 28-day months → 4,200 rows, 30-day → 4,500, 31-day → 4,650. Assumes billing periods are calendar months. | **Pending — requires team lead review (A11)** |
-| 10 | `BillingPeriodEnd` | `date` | First day of the following month, `00:00:00Z` — exclusive | Same evidence as row 9; exclusive month boundary. 2023-12-31 → 2024-01-01T00:00:00Z. | **Pending — requires team lead review (A11)** |
+| 9 | `BillingPeriodStart` | `date` | First day of the calendar month of `date`, `00:00:00Z` | FOCUS defines `BillingPeriodStart` as the inclusive start bound of the actual billing period; it does not require every billing period to be a calendar month. The dataset's daily coverage and 12 complete months (28-day → 4,200 rows, 30-day → 4,500, 31-day → 4,650) do not establish the provider's billing cycle. The calendar-month derivation remains conditional on team lead confirmation. | **Pending — requires team lead review (A11)** |
+| 10 | `BillingPeriodEnd` | `date` | First day of the following month, `00:00:00Z` — exclusive | FOCUS defines `BillingPeriodEnd` as the exclusive end bound of the actual billing period. The calendar-month boundary is an assumption, not evidence from the data; it remains conditional on team lead confirmation. Boundary check: 2023-12-31 → 2024-01-01T00:00:00Z. | **Pending — requires team lead review (A11)** |
 | 11 | `PricingQuantity` | `usage_quantity` | `PricingQuantity = usage_quantity` | Numeric and complete (min 2.3163, max 285.3471, mean 83.9565). However `usage_quantity` is a **consumed** quantity; no unit-price column exists to prove priced quantity equals consumed quantity. Using it here also assumes the same column can serve `ConsumedQuantity` (already approved) simultaneously. | **Pending — requires team lead review (A9)** |
 | 12 | `PricingUnit` | `usage_unit` | `PricingUnit = usage_unit` — raw values, **not normalised** | 7 values: `DB-hours`, `GB`, `GB-month`, `container-hours`, `query-hours`, `request-million`, `vCPU-hours`. FOCUS unit-format normalisation has not been performed; an approved unit vocabulary is required. | **Pending — requires team lead review (A9)** |
-| 13 | `ServiceCategory` | `service` | Lookup from the 7 `service` values (`Analytics`, `Compute`, `Container`, `Database`, `Networking`, `Serverless`, `Storage`) to the FOCUS 1.2 `ServiceCategory` enum | `service` is a category label, not a SKU. Mapping to the controlled vocabulary is a classification: the exact enum strings must be copied from the FOCUS 1.2 specification and the 7→N lookup approved. Note `Container` and `Serverless` may overlap with `Compute`. | **Pending — requires team lead review (A10)** |
+| 13 | `ServiceCategory` | `service` | Lookup from the 7 `service` values (`Analytics`, `Compute`, `Container`, `Database`, `Networking`, `Serverless`, `Storage`) to the FOCUS 1.2 `ServiceCategory` enum | `service` is a category label, not a SKU. FOCUS `ServiceCategory` has 19 allowed values (listed in §6); each service should map to the single category that best represents its primary purpose. The seven source `service` labels are only candidates for classification. The 7-to-N lookup is not finalised or implemented and remains pending team lead approval. | **Pending — requires team lead review (A10)** |
 
 **Every one of the 13 rows is pending.** No row in this table is implemented.
 
@@ -146,9 +149,9 @@ Conditional.
 
 | FOCUS field | Candidate column | Evidence from the dataset |
 |---|---|---|
-| `BilledCost` | `net_cost` | post-discount cost; formula validated to $0.0001 |
-| `ContractedCost` | `net_cost` | same column — **conflict** with `BilledCost` |
-| `EffectiveCost` | `amortized_cost` | amortised-cost column, always below `net_cost` |
+| `BilledCost` | `net_cost` | post-discount formula validated; invoice-level `BilledCost` semantics unproven |
+| `ContractedCost` | `net_cost` | same column — unresolved conflict with `BilledCost`; no contracted unit price or pricing quantity evidence |
+| `EffectiveCost` | `amortized_cost` | always below `net_cost`; amortisation method undocumented |
 | `PricingQuantity` | `usage_quantity` | numeric, 2.3163–285.3471 |
 | `PricingUnit` | `usage_unit` | 7 raw unit strings |
 
@@ -157,7 +160,10 @@ Conditional.
 ### B. Possible derivations from existing columns (4 fields)
 
 All four derive deterministically from `date`. They are **conditionally derivable** — not
-implemented — until the team validates and approves the daily charge-period semantics, UTC timezone and calendar-month billing periods.
+implemented — until the team validates and approves the daily charge-period semantics, UTC timezone
+and calendar-month billing periods. FOCUS does not require every billing period to be a calendar
+month, and the dataset's 12 complete months show only data coverage, not the provider's actual
+billing cycle; the calendar-month rule therefore remains conditional.
 
 | FOCUS field | Formula |
 |---|---|
@@ -170,14 +176,52 @@ implemented — until the team validates and approves the daily charge-period se
 
 | FOCUS field | Proposed rule |
 |---|---|
-| `ChargeCategory` | constant `Usage` for every row |
+| `ChargeCategory` | constant `Usage` for every row (one of the five official values: `Usage`, `Purchase`, `Tax`, `Credit`, `Adjustment`) |
 | `ChargeClass` | constant `NULL` for every row (or `Correction` where FOCUS requires it) |
 | `ChargeDescription` | derived text `"{service} - {resource_type}"`, or `NULL` |
+
+Non-negative costs and complete daily coverage do not prove that every row is a `Usage` charge; the
+constant `Usage` proposal remains an unapproved assumption.
 
 ### D. Unavailable fields with no valid source — **none inside the 13**
 
 The fields with no valid source are the three listed in §3.4 (`BillingAccountName`,
 `InvoiceIssuer`, `Publisher`), which are outside this 13-field review.
+
+### Official FOCUS 1.2 ServiceCategory Allowed Values
+
+FOCUS 1.2 defines **19** allowed `ServiceCategory` values. The exact spelling is significant —
+for example, the allowed value is `Databases` (plural), not `Database`.
+
+| # | Allowed value |
+|---:|---|
+| 1 | AI and Machine Learning |
+| 2 | Analytics |
+| 3 | Business Applications |
+| 4 | Compute |
+| 5 | Databases |
+| 6 | Developer Tools |
+| 7 | Multicloud |
+| 8 | Identity |
+| 9 | Integration |
+| 10 | Internet of Things |
+| 11 | Management and Governance |
+| 12 | Media |
+| 13 | Migration |
+| 14 | Mobile |
+| 15 | Networking |
+| 16 | Security |
+| 17 | Storage |
+| 18 | Web |
+| 19 | Other |
+
+**Official reference:** https://focus.finops.org/docs/specification/v1-2/columns/cost-and-usage/service-category/
+
+Each service should map to the **single** category that best represents its primary purpose. The
+seven source `service` labels (`Analytics`, `Compute`, `Container`, `Database`, `Networking`,
+`Serverless`, `Storage`) are only **candidates** for classification — they do not form a final
+lookup. No 7-to-N lookup is finalised or implemented in this document, and `ServiceCategory`
+remains pending team lead approval (A10).
 
 ---
 
@@ -194,32 +238,34 @@ The fields with no valid source are the three listed in §3.4 (`BillingAccountNa
 | `resource_type` | 9 values (BlockStorage, DataWarehouse, KubernetesCluster, LambdaFunction, LoadBalancer, NoSQL, ObjectStorage, RDS, VM) |
 | `usage_unit` | 7 values (listed in row 12) |
 | `net_cost = list_cost - discount_amount` | holds for all rows within $0.0001 (40,940 exact; 13,810 differ by $0.0001) |
-| `amortized_cost` | always below `net_cost`; never equal (ratio 0.5165–0.9997) |
+| `amortized_cost` | always below `net_cost`; never equal (ratio 0.5165–0.9997); calculation method undocumented |
 | `on_demand_cost` | 3,584 zero values; always below `net_cost` — **not a candidate for any of the 13** |
 | `budget_utilization_pct`, `cost_variance_*`, `discount_rate_pct` | stored as 0–1 fractions, not percentages |
+| Charge-type indicator (for `ChargeCategory`) | **Not present** — none of the 40 source columns records how a charge is billed |
+| Invoice, contract or unit-price evidence (for `BilledCost`, `ContractedCost`) | **Not present** — no invoice ID, contract, unit price or pricing-quantity column exists |
+| Provider billing-cycle documentation (for `BillingPeriod*`) | **Not present** — the dataset records daily rows, not the provider's billing-period definition |
 
 ### 7.2 Assumptions requiring confirmation (none is asserted as fact)
 
 | ID | Assumption | Fields affected |
 |---|---|---|
-| A1 | `net_cost` is the invoiced (billed) amount | `BilledCost` |
-| A2 | `net_cost` is also the negotiated / contracted cost | `ContractedCost` |
-| A3 | `amortized_cost` follows FOCUS effective-cost amortisation | `EffectiveCost` |
-| A4 | Every row is a usage charge (constant `Usage` acceptable) | `ChargeCategory` |
+| A1 | `net_cost` is the invoiced (billed) amount — invoice reconciliation evidence is missing | `BilledCost` |
+| A2 | `net_cost` represents negotiated / contracted pricing — no contracted unit price or pricing quantity evidence exists | `ContractedCost` |
+| A3 | `amortized_cost` follows FOCUS effective-cost amortisation — its calculation method is undocumented | `EffectiveCost` |
+| A4 | Every row is a charge of nature `Usage` (constant `Usage` acceptable) — not provable from non-negative costs or daily coverage | `ChargeCategory` |
 | A5 | No correction rows exist, so `ChargeClass` may be `NULL` | `ChargeClass` |
 | A6 | A derived description is acceptable (or `NULL` is acceptable) | `ChargeDescription` |
 | A9 | Consumed quantity equals priced quantity; raw units are usable or mappable | `PricingQuantity`, `PricingUnit` |
-| A10 | The 7→N `service` → `ServiceCategory` lookup is correct | `ServiceCategory` |
-| A11 | Dates are UTC midnight; 1-day charge period; calendar-month billing period | all four period fields |
+| A10 | A `service` → `ServiceCategory` classification using the 19 official values is correct | `ServiceCategory` |
+| A11 | Dates are UTC midnight; 1-day charge period; billing period is a calendar month — coverage does not establish the provider billing cycle | all four period fields |
 
 ### 7.3 Conflicts and open points flagged (not resolved here)
 
-1. **`net_cost` → both `BilledCost` and `ContractedCost`** — one column cannot independently
-   evidence two distinct mandatory fields without a documented team decision.
+1. **`net_cost` → both `BilledCost` and `ContractedCost`** — unresolved semantic conflict: FOCUS `ContractedCost` is `ContractedUnitPrice × PricingQuantity`, which `net_cost` alone cannot evidence.
 2. **`usage_quantity` → `PricingQuantity` while already mapped as `ConsumedQuantity`** — assumes
    consumed quantity equals priced quantity; no unit-price column exists.
-3. **No authoritative `ServiceCategory` enum in the repository** — the exact FOCUS 1.2 enum must
-   be extracted from the official specification before the lookup is written.
+3. **`ServiceCategory` classification is unresolved** — no 7→N lookup is approved; the 19 official values include `Databases` (not `Database`), and `Container` / `Serverless` have no exact one-to-one value, so each source label must be classified by primary purpose.
+4. **Calendar-month billing period is an assumption** — FOCUS does not require calendar-month periods, and 12 complete months of daily data do not establish the provider's billing cycle.
 
 ---
 
@@ -227,15 +273,15 @@ The fields with no valid source are the three listed in §3.4 (`BillingAccountNa
 
 | ID | Team decision / review question | Fields | Count |
 |---|---|---|---:|
-| A1 | May `net_cost` be used as `BilledCost`? | `BilledCost` | 1 |
-| A2 | May `net_cost` also serve as `ContractedCost`? | `ContractedCost` | 1 |
-| A3 | Does `amortized_cost` represent effective (amortised) cost? | `EffectiveCost` | 1 |
-| A4 | Is a constant `Usage` acceptable for `ChargeCategory`? | `ChargeCategory` | 1 |
+| A1 | May `net_cost` be used as `BilledCost`? (invoice reconciliation evidence is missing) | `BilledCost` | 1 |
+| A2 | Is there evidence that `net_cost` represents contracted pricing, given that FOCUS `ContractedCost` requires `ContractedUnitPrice × PricingQuantity`? | `ContractedCost` | 1 |
+| A3 | Does `amortized_cost` represent FOCUS effective cost? (calculation method undocumented) | `EffectiveCost` | 1 |
+| A4 | Is a constant `Usage` acceptable for `ChargeCategory`? (official values: `Usage`, `Purchase`, `Tax`, `Credit`, `Adjustment`) | `ChargeCategory` | 1 |
 | A5 | Do any correction rows exist? If none, `ChargeClass` is `NULL` for all rows; otherwise corrections to previously invoiced periods must be `Correction` | `ChargeClass` | 1 |
 | A6 | Approve a rule for a meaningful `ChargeDescription` (`NULL` is permitted but SHOULD NOT be used) | `ChargeDescription` | 1 |
 | A9 | May `usage_quantity` / `usage_unit` populate `PricingQuantity` / `PricingUnit`? | `PricingQuantity`, `PricingUnit` | 2 |
-| A10 | Approve the `service` → `ServiceCategory` lookup? | `ServiceCategory` | 1 |
-| A11 | UTC midnight + calendar-month billing period + 1-day charge period? | 4 period fields | 4 |
+| A10 | Approve a `service` → `ServiceCategory` classification using the 19 official values? (only candidate labels are proposed; no lookup is finalised) | `ServiceCategory` | 1 |
+| A11 | UTC midnight + 1-day charge period + actual billing cycle (calendar month?) | 4 period fields | 4 |
 
 **Total blocked on decisions: 13 fields across 9 questions.**
 
@@ -266,6 +312,28 @@ from invented values or from the cloud-provider name without explicit approval.
 | Other documentation modified | **No** |
 | FOCUS spec version changed | **No** — remains 1.2 |
 | Status | Draft — awaiting team review and documented decisions; not approved for implementation |
+
+---
+
+## 11. Official FOCUS 1.2 references
+
+All field definitions and allowed values cited in this document were checked against the official
+FOCUS 1.2 specification:
+
+| Ref | FOCUS 1.2 field | Official reference |
+|---|---|---|
+| R1 | `BilledCost` | https://focus.finops.org/docs/specification/v1-2/columns/cost-and-usage/billed-cost/ |
+| R2 | `ContractedCost` | https://focus.finops.org/docs/specification/v1-2/columns/cost-and-usage/contracted-cost/ |
+| R3 | `EffectiveCost` | https://focus.finops.org/docs/specification/v1-2/columns/cost-and-usage/effective-cost/ |
+| R4 | `ChargeCategory` | https://focus.finops.org/docs/specification/v1-2/columns/cost-and-usage/charge-category/ |
+| R5 | `BillingPeriodStart` | https://focus.finops.org/docs/specification/v1-2/columns/cost-and-usage/billing-period-start/ |
+| R6 | `BillingPeriodEnd` | https://focus.finops.org/docs/specification/v1-2/columns/cost-and-usage/billing-period-end/ |
+| R7 | `ServiceCategory` | https://focus.finops.org/docs/specification/v1-2/columns/cost-and-usage/service-category/ |
+
+The FOCUS 1.2 column index (`https://focus.finops.org/docs/specification/v1-2/columns/`) was used
+to confirm feature levels (Mandatory / Conditional / Recommended).
+
+---
 
 *Prepared 2026-12-16 from `src/fineopsflow/mappings.py`, `src/fineopsflow/config.py`,
 `FOCUS_mapping.md`, `docs/focus_gap_analysis_report.md`, the Phase 1 inspection/profiling
