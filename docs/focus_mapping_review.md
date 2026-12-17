@@ -157,6 +157,8 @@ Official FOCUS 1.2 definitions for the fields discussed below are linked in §11
 
 > `ServiceCategory` also reads `service`, but through an enum lookup rather than a direct copy.
 
+`BilledCost` and `ContractedCost` each require their own separate semantic validation and supporting evidence; neither is confirmed from `net_cost` alone.
+
 ### B. Possible derivations from existing columns (4 fields)
 
 All four derive deterministically from `date`. They are **conditionally derivable** — not
@@ -182,6 +184,8 @@ billing cycle; the calendar-month rule therefore remains conditional.
 
 Non-negative costs and complete daily coverage do not prove that every row is a `Usage` charge; the
 constant `Usage` proposal remains an unapproved assumption.
+
+`ChargeClass` must remain unassigned until the team confirms whether correction rows exist; no `Correction` value is applied to any dataset row.
 
 ### D. Unavailable fields with no valid source — **none inside the 13**
 
