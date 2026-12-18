@@ -17,3 +17,4 @@ data/
 
 # Temporary files
 *.log
+.venv-dbt/
