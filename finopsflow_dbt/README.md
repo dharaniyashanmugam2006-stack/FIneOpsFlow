@@ -1,32 +1,38 @@
-\# FinOpsFlow – dbt Transformation Layer
+﻿# FinOpsFlow - dbt Transformation Layer
 
 
 
-\## Overview
+## Overview
+
+
 
 This dbt project transforms cloud billing data stored in DuckDB into structured datasets for cost analysis.
 
 
 
-It uses a staging model and three aggregation models to support daily, account-wise, and service-wise cost analysis.
+It uses one staging model and three aggregation models for daily, account-wise, and service-wise cost analysis.
 
 
 
-\## Technologies
-
-\- dbt Core
-
-\- dbt-duckdb
-
-\- DuckDB
-
-\- SQL
+## Technologies
 
 
 
-\## Data Source
+- dbt Core
 
-The project reads billing records from the existing `main.cloud\_billing` table in the FinOpsFlow DuckDB database.
+- dbt-duckdb
+
+- DuckDB
+
+- SQL
+
+
+
+## Data Source
+
+
+
+The project reads billing records from the existing `main.cloud_billing` table.
 
 
 
@@ -34,37 +40,39 @@ The original source table is not modified.
 
 
 
-\## Models
+## Models
 
 
 
-\### Staging
-
-\- `stg\_cloud\_billing`: Creates a staging view using selected columns from the source billing table.
+### Staging
 
 
 
-\### Marts
-
-\- `mart\_daily\_cost`: Aggregates billing records by date, cloud provider, and currency.
-
-\- `mart\_account\_cost`: Aggregates billing records by cloud provider, account, and currency.
-
-\- `mart\_service\_cost`: Aggregates billing records by cloud provider, service, and currency.
+- `stg_cloud_billing`: Creates a staging view using selected columns from the source billing table.
 
 
 
-\## Data Quality Tests
-
-The project includes `not\_null` tests for important columns in the staging and mart models.
+### Marts
 
 
 
-\## Run the Project
+- `mart_daily_cost`: Aggregates costs by date, cloud provider, and currency.
+
+- `mart_account_cost`: Aggregates costs by cloud provider, account, and currency.
+
+- `mart_service_cost`: Aggregates costs by cloud provider, service, and currency.
 
 
 
-From the project root directory:
+## Data Quality Tests
+
+
+
+The project includes `not_null` tests for important columns in the staging and mart models.
+
+
+
+## Run the Project
 
 
 
@@ -80,23 +88,28 @@ dbt test
 
 
 
-\## Validation Results
-
-\- 4 dbt models built successfully.
-
-\- 16 data quality tests passed.
-
-\- Aggregated record counts and cost totals reconciled with the source data.
+## Validation Results
 
 
 
-\## Important Notes
+- 4 dbt models built successfully.
 
-\- The models use the existing cloud billing data.
+- 16 data quality tests passed.
 
-\- Cost aggregations are grouped by currency.
+- Aggregated record counts and cost totals reconciled with the source data.
 
-\- These models provide analytical cost summaries; they do not represent approved FOCUS EffectiveCost calculations.
 
-\- The ClickHouse 10-million-row performance benchmark is a separate project requirement.
+
+## Important Notes
+
+
+
+- Cost aggregations are grouped by currency.
+
+- These models provide analytical cost summaries.
+
+- They do not represent approved FOCUS EffectiveCost calculations.
+
+- The ClickHouse 10-million-row performance benchmark is a separate project requirement.
+
 
