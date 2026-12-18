@@ -53,7 +53,16 @@ def main():
                     amortized_cost,
                     usage_quantity,
                     usage_unit,
-                    ROW_NUMBER() OVER () - 1 AS source_row_num
+                    ROW_NUMBER() OVER (
+                        ORDER BY
+                            date,
+                            cloud_provider,
+                            service,
+                            net_cost,
+                            amortized_cost,
+                            usage_quantity,
+                            usage_unit
+                    ) - 1 AS source_row_num
                 FROM source.main.cloud_billing
             )
             SELECT
