@@ -80,7 +80,7 @@ def load_mappings():
     return mappings
 
 
-def normalize_resources():
+def normalize_resources(expected_rows=54750):
     """Create a separate CSV with original and normalized classifications."""
     if not SOURCE_CSV.exists():
         raise FileNotFoundError(f"Source dataset not found: {SOURCE_CSV}")
@@ -150,9 +150,9 @@ def normalize_resources():
 
                 writer.writerow(row)
 
-    if total_rows != 54750:
+    if total_rows != expected_rows:
         raise ValueError(
-            f"Expected 54,750 source rows, but processed {total_rows}."
+            f"Expected {expected_rows:,} source rows, but processed {total_rows:,}."
         )
 
     print("Resource normalization completed.")
