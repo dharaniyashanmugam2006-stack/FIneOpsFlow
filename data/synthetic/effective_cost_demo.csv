@@ -1,0 +1,4 @@
+charge_id,charge_category,pricing_quantity,pricing_unit,BilledCost,EffectiveCost,data_type
+PURCHASE-001,Purchase,1,Commitment,120.00,0.00,SYNTHETIC_DEMO
+USAGE-001,Usage,40,Hours,0.00,40.00,SYNTHETIC_DEMO
+USAGE-002,Usage,80,Hours,0.00,80.00,SYNTHETIC_DEMO
