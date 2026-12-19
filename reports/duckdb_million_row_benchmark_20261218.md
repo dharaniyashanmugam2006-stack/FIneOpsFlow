@@ -50,8 +50,7 @@ The generated database is:
 
 `data/processed/finops_benchmark_reproduced.duckdb`
 
-The script does not modify the original source database or the original benchmark database.
-
+The script does not modify the original source database. It creates or overwrites the separate benchmark database at `data/processed/finops_benchmark_reproduced.duckdb`.
 
 ## 4. Aggregation query
 

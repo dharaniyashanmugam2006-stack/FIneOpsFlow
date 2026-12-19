@@ -52,14 +52,14 @@
 | `RegionId` | `region` | Conditional | AWS-style region codes (us-east-1, ap-south-1, ...) are used for Azure and GCP rows too. Preserved as-is; known data-quality limitation of the source dataset. |
 | `ConsumedQuantity` | `usage_quantity` | Conditional | Original decimal text preserved verbatim. Approved by the team lead together with ConsumedUnit. |
 | `ConsumedUnit` | `usage_unit` | Conditional | Raw unit strings preserved EXACTLY (GB-month, vCPU-hours, request-million, ...). FOCUS unit-format normalisation has NOT been performed and needs further validation. |
-| `Tags` | `tags` | Conditional | Semicolon key=value string converted to a JSON object. Keys are sorted for deterministic output. Surrounding whitespace is trimmed from tag keys and values before they are preserved in the JSON output. |
+| `Tags` | `tags` | Conditional | Tags are converted into JSON objects. Keys are sorted, and surrounding whitespace is trimmed from keys and values. The original semicolon-delimited representation is therefore not preserved byte-for-byte. |
 
 ## 4. Mandatory FOCUS 1.2 fields NOT implemented
 
 | Field | Status | Reason |
 |---|---|---|
 | `BilledCost` | awaiting approval | No invoice exists to prove net_cost == BilledCost (checklist A1). |
-| `ContractedCost` | awaiting approval | Candidate source is net_cost; not yet approved (checklist A2). |
+| `ContractedCost` | awaiting approval | No verified source mapping. `net_cost` has not been demonstrated to represent ContractedCost; the required pricing semantics and supporting evidence are unavailable. |
 | `EffectiveCost` | awaiting approval | Candidate source is amortized_cost; not yet approved (A3). |
 | `ChargeCategory` | awaiting approval | Would be a derived constant 'Usage'; needs sign-off (A4). |
 | `ChargeClass` | awaiting approval | Would be constant NULL; nullability/meaning needs sign-off (A5). |
