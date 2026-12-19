@@ -13,7 +13,7 @@
 ## 1. Objective and scope
 
 This review re-examines the **13 mandatory FOCUS 1.2 fields that are still Pending** in the
-FineOpsFlow project. For each pending field it verifies, against the actual source dataset and
+FinOpsFlow project. For each pending field it verifies, against the actual source dataset and
 the official FOCUS 1.2 specification:
 
 - the proposed source column or derivation,
@@ -174,9 +174,13 @@ Notes:
 
 ### 7.1 Within the 13 pending fields
 
-**None** is declared unavailable at this stage. Every pending field has either a candidate
-source column or a deterministic conversion; 12 of the 13 lack the supporting evidence
-described in §4 and §6.
+**None** is declared unavailable at this stage. Every pending field has a candidate source
+column or a proposed derivation, but **a candidate source column or proposed derivation is not,
+by itself, sufficient evidence to approve a FOCUS mapping**. Approval requires supporting source
+evidence that demonstrates the proposed mapping satisfies the relevant official FOCUS 1.2 field
+definition. On the current evidence, 12 of the 13 lack that support and remain Pending, as
+described in §4 and §6; `ServiceCategory` has sufficient data and definition evidence but still
+awaits team approval (A10).
 
 ### 7.2 Already unavailable mandatory fields (outside the 13, unchanged)
 
