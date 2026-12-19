@@ -52,7 +52,7 @@
 | `RegionId` | `region` | Conditional | AWS-style region codes (us-east-1, ap-south-1, ...) are used for Azure and GCP rows too. Preserved as-is; known data-quality limitation of the source dataset. |
 | `ConsumedQuantity` | `usage_quantity` | Conditional | Original decimal text preserved verbatim. Approved by the team lead together with ConsumedUnit. |
 | `ConsumedUnit` | `usage_unit` | Conditional | Raw unit strings preserved EXACTLY (GB-month, vCPU-hours, request-million, ...). FOCUS unit-format normalisation has NOT been performed and needs further validation. |
-| `Tags` | `tags` | Conditional | Semicolon key=value string converted to a JSON object. Keys are sorted for deterministic output. Surrounding whitespace is trimmed from tag keys and values before they are preserved in the JSON output. |
+| `Tags` | `tags` | Conditional | Tags are converted into JSON objects. Keys are sorted, and surrounding whitespace is trimmed from keys and values. The original semicolon-delimited representation is therefore not preserved byte-for-byte. |
 
 ## 4. Mandatory FOCUS 1.2 fields NOT implemented
 
