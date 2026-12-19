@@ -59,7 +59,7 @@
 | Field | Status | Reason |
 |---|---|---|
 | `BilledCost` | awaiting approval | No invoice exists to prove net_cost == BilledCost (checklist A1). |
-| `ContractedCost` | awaiting approval | Candidate source is net_cost; not yet approved (checklist A2). |
+| `ContractedCost` | awaiting approval | No verified source mapping. `net_cost` has not been demonstrated to represent ContractedCost; the required pricing semantics and supporting evidence are unavailable. |
 | `EffectiveCost` | awaiting approval | Candidate source is amortized_cost; not yet approved (A3). |
 | `ChargeCategory` | awaiting approval | Would be a derived constant 'Usage'; needs sign-off (A4). |
 | `ChargeClass` | awaiting approval | Would be constant NULL; nullability/meaning needs sign-off (A5). |
