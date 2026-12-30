@@ -5,10 +5,12 @@
 **Prepared by:** Dharaniya S
 **Date:** 2026-12-30
 **Week:** Week 4 — dbt Integration Preparation
-**Document status:** **Planning only — no dbt models, SQL, Python, tests, mappings, datasets or existing documentation were modified; no DAU source exists yet**
+**Document status:** **Planning only — no dbt models, SQL, Python, tests, mappings, datasets or existing documentation were modified; actual DAU/application-usage source remains unconfirmed; Day 3 synthetic DAU data is test-only**
 **Cost basis:** Approved FOCUS mapping `ListCost` ← `list_cost` only (provisional unit-economics cost basis)
 
 **Legend:** **[EXISTING]** = already present in the repository; **[PROPOSED]** = future work described for planning only and not implemented.
+
+**Synthetic-test label:** Day 3 synthetic DAU data and validation results are test-only, not confirmed actual application-usage data and not proof of production readiness.
 
 ---
 
@@ -23,7 +25,9 @@ FOCUS mappings, or using unapproved cost fields**.
 
 ### 1.2 In scope
 
-- Review the two DAU-related documents identified in the repository and Git history.
+- Review the two core DAU-related documents identified in the repository and Git history,
+  together with the later Day 3 DAU data requirements, synthetic test dataset and local
+  validation evidence.
 - Document the existing dbt project structure, models, sources and tests.
 - Identify where billing staging, DAU staging, intermediate billing–DAU integration and a
   future unit-economics mart should live.
@@ -37,6 +41,8 @@ FOCUS mappings, or using unapproved cost fields**.
 
 - Implementing or executing any DAU ingestion, dbt model, SQL, macro, seed, snapshot or test.
 - Generating, modifying or inferring any DAU dataset or DAU schema values.
+- Treating synthetic Day 3 DAU test data as confirmed actual application-usage data or as
+  proof of production readiness.
 - Calculating actual cost per active user in any model, report or dashboard.
 - Changing existing approved FOCUS mappings, existing models, SQL, Python, tests, raw billing
   data or completed Week 2 documents.
@@ -52,11 +58,11 @@ FOCUS mappings, or using unapproved cost fields**.
 ### 2.1 DAU Integration and Unit Economics Specification
 
 **Path:** `docs/dau_integration_unit_economics_specification.md`
-**Git state observed:** committed on `dharaniya-focus-pending-review` at `59344b7`
-(`Docs: finalize DAU integration and unit economics specification`); not present on local
-`origin/main` snapshot `7b282b0`.
-**Document status:** provisional specification; DAU source and schema are not confirmed and no
-DAU dataset exists in the repository.
+**Git state observed:** present on the current branch base `origin/main` (`525db13`), merged
+through PR #16 (`9eaa3a1`); originally finalized at `59344b7`.
+**Document status:** provisional specification; the actual DAU/application-usage source and
+schema remain unconfirmed. A separate synthetic Day 3 test dataset exists for local validation
+only (see §2.3); it does not establish an actual application-usage source.
 
 Key findings relevant to dbt preparation:
 
@@ -107,8 +113,7 @@ Key findings relevant to dbt preparation:
 
 **Path:** `docs/mid_project_review.md`
 **Git state observed:** merged to `origin/main` through PR #15 (`7b282b0`), added in commit
-`d726f38` (`Add mid-project review and 10M DuckDB benchmark`); not present in the current
-`dharaniya-focus-pending-review` working tree.
+`d726f38` (`Add mid-project review and 10M DuckDB benchmark`); present on the current branch.
 **DAU relevance:** roadmap context rather than a DAU schema source.
 
 Key findings relevant to dbt preparation:
@@ -124,9 +129,66 @@ Key findings relevant to dbt preparation:
 - The document contains no DAU dataset, DAU schema, user-count fields or implemented
   cost-per-user calculation.
 
-**Search result:** no other DAU-related document, DAU dataset, DAU table or DAU model was found
-in the repository or Git history. In particular, there is no DAU file under `data/`, no DAU
-table in `database/schema.sql`, and no DAU model under `finopsflow_dbt/`.
+**Additional Day 3 documentation reviewed:**
+
+- `docs/dau_data_requirements.md` (merged on `origin/main` via PR #17): documents that no
+  actual DAU dataset was identified, that synthetic simulated counts may be used when real
+  data is unavailable, the proposed six-column synthetic schema, the project-level grain and
+  the active-user definition as a project-level definition. It states that actual synthetic
+  dataset generation and billing integration are separate work.
+- `docs/daily_billing_profiling_report.md` (merged on `origin/main` via PR #18): profiles the
+  24,446-row daily account summary and confirms it has no `project_id`, so it cannot support
+  the project-level DAU join.
+- No DAU dbt model or DAU table in `database/schema.sql` exists.
+
+### 2.3 Day 3 synthetic DAU dataset and local validation evidence (supplementary)
+
+> **Synthetic/test data only:** the Day 3 DAU dataset is simulated test data, not a confirmed
+> actual application-usage source. It must not be presented as actual customer activity or
+> used to claim production readiness.
+
+**Synthetic dataset path:** `data/synthetic/dau_daily_synthetic.csv` (under the gitignored
+`data/` tree; not committed to Git). The gitignored working-tree path was not present in this
+inspected checkout; verification was performed on the supplied CSV attachment.
+
+**Verified from the supplied CSV file:**
+
+- **54,750 records × 6 columns:** `date`, `cloud_provider`, `account_id`, `project_id`,
+  `active_users`, `is_synthetic`.
+- **Zero duplicate join keys** on `(date, cloud_provider, account_id, project_id)`.
+- **Zero missing values** across all cells.
+- **All 54,750 records have `is_synthetic = True`** (synthetic/test data).
+- **Date range:** 2023-01-01 → 2023-12-31 (365 distinct dates), matching the billing period.
+- **Scope values:** providers `AWS`, `Azure`, `GCP`; 10 accounts; 15 projects.
+- `active_users` values are integers in the range 10–100 (total active-user-days 3,009,721).
+
+**Sameera's reported local DuckDB join-validation results — synthetic data only, reported
+from a local environment and not independently reproduced in the current inspected checkout:**
+
+| Validation check | Reported result |
+|---|---|
+| DAU records | 54,750 |
+| Billing records | 54,750 |
+| Duplicate join keys `(date, cloud_provider, account_id, project_id)` | 0 |
+| Matched records | 54,750 |
+| Unmatched DAU records | 0 |
+| Unmatched billing records | 0 |
+
+- **Evidence located:** `src/dau_analysis.py` and `reports/project_dau_cost_analysis.csv` on
+  branch `origin/sameera-to-naseema` at commit `149bb8f` (`Add project-level DAU cost
+  analysis`). The script checks duplicate keys and full inner-join matching before writing the
+  report; the committed report contains 450 aggregated provider/account/project rows.
+- **Evidence limitation:** the committed files are the validation script and aggregated
+  output report, not a captured validation log. The synthetic CSV was supplied and verified
+  separately; `database/finops.duckdb` was available in Naseema's local working environment
+  for the Day 3 validation but is not available in the current inspected checkout.
+- **Not production validation:** these results validate only synthetic test data against the
+  synthetic test key shape. They do **not** validate a real application-usage source, actual
+  active-user semantics, user overlap, or production readiness.
+- **Not the approved unit-economics formula:** the Day 3 analysis script's illustrative
+  `SUM(net_cost) / SUM(active_users)` calculation is a local analysis artifact only; it is
+  not the approved FOCUS `ListCost` basis and must not be adopted into dbt models. Actual
+  cost-per-active-user calculations remain pending.
 
 ---
 
@@ -181,7 +243,8 @@ finopsflow_dbt/
   contain only `.gitkeep`.
 - `requirements.txt` lists `streamlit`, `duckdb` and `pandas`; dbt dependencies are not
   pinned there.
-- **No DAU source or DAU model exists** in the project.
+- **No DAU dbt model or DAU source declaration exists** in the project; the synthetic Day 3
+  CSV is test data only and is not yet declared as a dbt source (see §2.3).
 
 ---
 
@@ -271,8 +334,11 @@ on `list_cost`. The README and Mid-Project Review report 16 tests passed, consis
   54,750 rows, but it lacks `date`, `account_id` and `project_id`; it cannot support the
   candidate daily project-level join.
 - `data/raw/cloud_budget_2023_dataset.csv` is the 54,750-row × 40-column raw billing dataset.
-- No `database/finops.duckdb` database file is present in the local checkout (it is ignored by
-  Git).
+- `data/synthetic/dau_daily_synthetic.csv` is the Day 3 synthetic DAU test dataset (gitignored
+  under `data/`; not committed). See §2.3 for verified characteristics.
+- `database/finops.duckdb` was available in Naseema's local working environment for the Day 3
+  validation, but it is **not available in the current inspected checkout** (the file is
+  ignored by Git and is not committed).
 
 ---
 
@@ -331,7 +397,8 @@ altered by this plan.
 ## 6. Proposed SQL approach for each model
 
 > **All SQL below is illustrative/provisional planning material and is not implemented.** No
-> DAU source exists, and the actual DAU column names, types, date format, timezone and
+> confirmed actual DAU/application-usage source exists; only the synthetic Day 3 test file is
+> available (see §2.3). The actual source column names, types, date format, timezone and
 > identifiers must be confirmed before any of these models are created.
 
 ### 6.1 Billing staging — `stg_cloud_billing.sql` **[EXISTING]**
@@ -367,9 +434,10 @@ Rules:
 
 ### 6.2 DAU staging — `stg_dau_daily.sql` **[PROPOSED, provisional]**
 
-Applies only if the confirmed DAU source is already one row per day and scope. Actual source
-name and columns are unknown; the select list below represents the provisional target shape
-from the specification and must be mapped to the real source only after confirmation.
+Applies only if the confirmed actual DAU source is already one row per day and scope. The
+Day 3 synthetic test CSV has the six columns named in §2.3, but it is not a confirmed actual
+application-usage source; the select list below remains a provisional target shape from the
+specification and must be mapped to the real source only after confirmation.
 
 ```sql
 -- PROPOSED / PROVISIONAL — do not create or enable until the DAU source is confirmed.
@@ -609,6 +677,14 @@ approved for implementation until the actual DAU source schema is confirmed.
   10 accounts × 3 providers × 15 projects.
 - Raw `date` is `YYYY-MM-DD` / DuckDB `DATE` with no timezone column.
 
+**Synthetic-side evidence (test data only):** the supplied Day 3 synthetic CSV contains all
+four candidate key columns with 54,750 unique keys, zero missing values, 365 dates
+(2023-01-01 → 2023-12-31) and all rows marked `is_synthetic = True`. Sameera's reported local
+DuckDB join validation reports 54,750 matched records, zero duplicate join keys and zero
+unmatched DAU or billing records (§2.3). This confirms the synthetic test file's key shape and
+join coverage only; it does **not** confirm the actual application-usage source or production
+readiness.
+
 ### 7.3 Conditions that must be satisfied before using the key
 
 1. **Source presence:** the DAU source must contain all four fields (`date`, `cloud_provider`,
@@ -649,9 +725,11 @@ approved for implementation until the actual DAU source schema is confirmed.
 
 ## 8. Missing DAU source and schema requirements
 
-No DAU source or schema is available in the repository or local data folders. Before any DAU
-staging, aggregation, join or unit-economics mart is implemented, the following must be
-supplied and confirmed:
+No confirmed actual DAU/application-usage source or schema is available. The supplied Day 3
+synthetic test CSV (`data/synthetic/dau_daily_synthetic.csv`) has been verified for test
+purposes (§2.3), but it does not satisfy the actual-source requirements below. Before any DAU
+staging, aggregation, join or unit-economics mart is implemented against real usage data, the
+following must be supplied and confirmed:
 
 | Requirement area | Needed confirmation |
 |---|---|
@@ -663,7 +741,7 @@ supplied and confirmed:
 | Metric and counting unit | DAU / MAU / average DAU; distinct user/session/account; user identity and deduplication rules |
 | Identifiers | Whether `cloud_provider`, `account_id`, `project_id` exist; value domains and mapping to billing codes; whether IDs are reused across scopes |
 | Cross-scope overlap | Whether the same user can be active in multiple projects, accounts or providers on one day; whether supplied counts are distinct per scope or intended to be summed |
-| `is_synthetic` | Actual values/default and interpretation; how synthetic records should be handled (not assumed/invented) |
+| `is_synthetic` | For the Day 3 synthetic file, all 54,750 values are `True` (verified). For the actual source, values/default/interpretation remain unconfirmed; synthetic records must not be represented as actual activity. |
 | Monthly denominator | Approved definition of MAU or average DAU; rule for days with missing data |
 | Validation evidence | DAU row counts, null/blank counts, duplicates, invalid values, date coverage and identifier-domain checks before implementation |
 | Source availability | Confirmation that the source can be added to the local dbt/DuckDB environment (e.g., `database/finops.duckdb` or an approved external source) |
@@ -675,7 +753,21 @@ as actual source schema.
 
 ## 9. Data-quality and dbt testing recommendations
 
-### 9.1 Baseline billing checks to preserve **[EXISTING evidence; add tests later]**
+### 9.1 Day 3 synthetic DAU dataset checks **[SYNTHETIC TEST DATA]**
+
+- **File:** `data/synthetic/dau_daily_synthetic.csv` (gitignored under `data/`; not committed).
+- Verified: 54,750 records × 6 columns; zero duplicate `(date, cloud_provider, account_id,
+  project_id)` keys; zero missing values; all 54,750 records have `is_synthetic = True`; date
+  range 2023-01-01 → 2023-12-31 (365 distinct dates).
+- **Sameera's reported local DuckDB join-validation results (synthetic only):** 54,750 DAU
+  records, 54,750 billing records, zero duplicate join keys, 54,750 matched records, zero
+  unmatched DAU records and zero unmatched billing records. See §2.3 for the supporting
+  script/report and limitations.
+- These checks apply to synthetic test data only and do not establish actual application-usage
+  validity or production readiness. The dbt tests recommended below remain proposed until the
+  actual source is confirmed.
+
+### 9.2 Baseline billing checks to preserve **[EXISTING evidence; add tests later]**
 
 - Row count 54,750; 40 columns; `date` 2023-01-01 → 2023-12-31; 365 days; 150 rows/day.
 - 0 full-row duplicates; 0 duplicates on `(date, cloud_provider, account_id, project_id)`.
@@ -684,7 +776,7 @@ as actual source schema.
 - Existing 16 dbt tests are all `not_null`; add stronger tests only after review, without
   altering existing mart behavior.
 
-### 9.2 Recommended dbt schema tests **[PROPOSED]**
+### 9.3 Recommended dbt schema tests **[PROPOSED]**
 
 - `not_null` for confirmed required keys and metrics: `date`, `cloud_provider`, `account_id`,
   `project_id` where present, `list_cost`/`total_list_cost`, `active_users` (for present
@@ -696,7 +788,7 @@ as actual source schema.
   surfaced as missing, not rejected blindly; define tests around the intended missing-state
   reporting.
 
-### 9.3 Recommended singular tests **[PROPOSED]**
+### 9.4 Recommended singular tests **[PROPOSED]**
 
 Because no `packages.yml` or `dbt_utils` is currently declared, composite-key and
 reconciliation checks should be proposed as singular SQL tests in `finopsflow_dbt/tests/` (or
@@ -722,7 +814,7 @@ a reviewed package can be added later):
 - **Monthly non-additivity test:** monthly denominator is MAU or average DAU, never
   `SUM(daily_dau)`.
 
-### 9.4 Source freshness and run checks **[PROPOSED]**
+### 9.5 Source freshness and run checks **[PROPOSED]**
 
 - Add source freshness only after the DAU source has a confirmed owner, update cadence and
   timestamp/date semantics.
@@ -735,52 +827,66 @@ a reviewed package can be added later):
 
 ### 10.1 Blockers
 
-1. **No DAU source or schema:** no source file/table, data dictionary, owner, freshness,
-   sample rows or confirmed identifiers exist; all DAU columns/models remain provisional.
+1. **No confirmed actual DAU/application-usage source or schema:** the Day 3 CSV is synthetic
+   test data (`is_synthetic = True` for all records), not real application-usage data. Actual
+   source location, schema, data dictionary, owner, freshness, sample rows and confirmed
+   identifiers remain unavailable; all actual DAU columns/models remain provisional.
 2. **Unconfirmed active-user definition and activity criteria:** the proposed definition is
-   not approved; "meaningful project activity" and counting unit are undefined.
-3. **Unknown DAU grain and overlap:** pre-aggregated vs event-level source is unknown; cannot
-   confirm distinct-user recomputation or non-overlap for broader scopes.
-4. **Unconfirmed DAU date/timezone rules:** source timezone, format and calendar-day boundary
-   must be confirmed before deriving `date`.
+   not approved; "meaningful project activity" and counting unit are undefined. Synthetic
+   `active_users` values do not confirm the definition.
+3. **Unknown actual DAU grain and overlap:** the synthetic test file is one row per
+   `(date, cloud_provider, account_id, project_id)` with simulated counts, but it does not
+   establish the real source's grain or user-overlap rules; distinct-user recomputation for
+   broader scopes remains unconfirmed.
+4. **Unconfirmed actual source date/timezone rules:** the synthetic file spans 2023-01-01 →
+   2023-12-31, but real-source timezone, format and calendar-day boundary must be confirmed
+   before deriving `date`.
 5. **FOCUS cost mappings incomplete:** only `ListCost` ← `list_cost` is approved for unit
    economics; 13 FOCUS mappings are pending and 3 are unavailable. `net_cost` must not be used
    as FOCUS `BilledCost`; `amortized_cost` is not approved FOCUS `EffectiveCost`.
-6. **Local data/DB not ready:** no `database/finops.duckdb` in checkout; `src/ingestion.py`
-   expects two summary CSVs absent from `data/raw/`; no tracked dbt profile and dbt packages
-   are not pinned in `requirements.txt`.
+6. **Local data/DB not ready in current checkout:** `database/finops.duckdb` was available in
+   Naseema's local working environment for the Day 3 validation but is not available in the
+   current inspected checkout; the synthetic CSV is gitignored and not committed;
+   `src/ingestion.py` expects two summary CSVs absent from `data/raw/`; no tracked dbt profile
+   and dbt packages are not pinned in `requirements.txt`.
 7. **Existing dbt coverage is shallow:** 16 tests are all `not_null`; no composite uniqueness,
    fan-out or financial reconciliation tests exist. Existing marts do not carry `project_id`
    or `list_cost` aggregations.
-8. **Branch/document divergence:** `docs/mid_project_review.md` is on `origin/main` but not in
-   the current branch working tree; the finalized DAU specification is on
-   `dharaniya-focus-pending-review` but not in local `origin/main`. Coordinate before
-   implementation.
+8. **Day 3 evidence is unmerged/test-only:** validation code and report live on
+   `origin/sameera-to-naseema` at `149bb8f`; the synthetic CSV and `database/finops.duckdb`
+   are not persisted in the current checkout. Reported local validation results are
+   synthetic-data validation only and do not establish production readiness.
 9. **No cost-per-active-user calculation is authorized:** the specification's implementation
-   gate applies; actual unit-economics values must remain pending.
+   gate applies; actual unit-economics values must remain pending even after synthetic
+   validation.
 
 ### 10.2 Recommended next steps (in order)
 
 1. **Synchronize planning inputs through review:** align the implementation branch with the
-   approved DAU specification and `docs/mid_project_review.md` using normal team workflow;
-   do not rewrite those documents as part of dbt work.
-2. **Obtain and approve the DAU source contract:** confirm source location, schema/data
-   dictionary, sample rows, owner/freshness, activity definition, metric/counting unit, date/
-   timezone rules, identifiers and domain mapping, `is_synthetic` semantics and overlap rules.
+   approved DAU specification, `docs/dau_data_requirements.md`,
+   `docs/daily_billing_profiling_report.md`, `docs/mid_project_review.md` and the Day 3
+   synthetic validation evidence using normal team workflow; do not rewrite those documents
+   or commit synthetic/DuckDB assets as part of dbt work.
+2. **Obtain and approve the actual DAU/application-usage source contract:** confirm source
+   location, schema/data dictionary, sample rows, owner/freshness, activity definition,
+   metric/counting unit, date/timezone rules, identifiers and domain mapping, `is_synthetic`
+   semantics and overlap rules; do not treat the synthetic Day 3 CSV as that source.
 3. **Approve the active-user definition and denominator rules:** confirm the provisional
    definition against the real source and decide whether the source is daily aggregate or
    event-level; approve MAU/average-DAU monthly denominator before any monthly metric.
 4. **Prepare the local execution environment:** obtain the missing summary CSVs or confirm the
-   ingestion path; build `database/finops.duckdb`; create local `~/.dbt/profiles.yml`; install
-   `dbt-core`/`dbt-duckdb` in an isolated environment; do not commit profiles or database
-   files.
+   ingestion path; obtain approved access to the local `database/finops.duckdb` (available in
+   Naseema's local environment for Day 3 validation but absent in this checkout) or rebuild it
+   locally; create local `~/.dbt/profiles.yml`; install `dbt-core`/`dbt-duckdb` in an isolated
+   environment; do not commit profiles, synthetic CSVs or database files.
 5. **Add tests around existing baseline first:** verify row counts, key uniqueness and cost
    reconciliation on the current billing path before introducing DAU models; leave existing
    marts and mappings unchanged.
-6. **Implement DAU staging only after source confirmation:** create the chosen staging model
-   (`stg_dau_daily` or `stg_dau_event`), with explicit date/timezone handling, type casts,
-   NULL preservation and provisional `is_synthetic`; declare the actual source in
-   `sources.yml`.
+6. **Implement DAU staging only after actual source confirmation:** create the chosen staging
+   model (`stg_dau_daily` or `stg_dau_event`), with explicit date/timezone handling, type
+   casts, NULL preservation and provisional `is_synthetic`; declare the actual source in
+   `sources.yml`. The synthetic Day 3 CSV may be used for local-only testing once approved,
+   never as confirmed actual application-usage data.
 7. **Implement billing and DAU daily project intermediates:** `int_billing_daily_project`
    using `SUM(list_cost)` at the candidate grain; `int_dau_daily_project` using confirmed
    distinct-user rules and uniqueness validation.
@@ -797,6 +903,7 @@ a reviewed package can be added later):
 
 *Prepared 2026-12-30 from the read-only repository inspection of the existing
 `finopsflow_dbt/` project, billing schema/source, dbt models and tests, the finalized DAU
-specification, the Mid-Project Review in Git history, and the FOCUS mapping registry. This
-plan is documentation only; no dbt model, SQL, Python, test, dataset, FOCUS mapping or Week 2
-document was modified.*
+specification, the Mid-Project Review in Git history, the Day 3 DAU data requirements and
+synthetic validation evidence, the FOCUS mapping registry and the supplied synthetic DAU CSV.
+This plan is documentation only; no dbt model, SQL, Python, test, dataset, database, FOCUS
+mapping or Week 2 document was modified.*
