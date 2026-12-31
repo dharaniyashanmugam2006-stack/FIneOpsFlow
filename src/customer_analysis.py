@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 import duckdb
 
 DB_PATH = Path(__file__).resolve().parents[1] / "database" / "finops.duckdb"
