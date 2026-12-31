@@ -19,12 +19,12 @@
 | Column | Data type | Nullable |
 |---|---|---|
 | `date` | `DATE` | YES |
-| `year` | `BIGINT` | YES |
-| `month` | `BIGINT` | YES |
-| `day` | `BIGINT` | YES |
-| `day_of_week` | `BIGINT` | YES |
-| `is_month_start` | `BIGINT` | YES |
-| `is_month_end` | `BIGINT` | YES |
+| `year` | `INTEGER` | YES |
+| `month` | `INTEGER` | YES |
+| `day` | `INTEGER` | YES |
+| `day_of_week` | `VARCHAR` | YES |
+| `is_month_start` | `BOOLEAN` | YES |
+| `is_month_end` | `BOOLEAN` | YES |
 | `cloud_provider` | `VARCHAR` | YES |
 | `account_id` | `VARCHAR` | YES |
 | `project_id` | `VARCHAR` | YES |
@@ -55,7 +55,7 @@
 | `cost_variance_7d_pct` | `DOUBLE` | YES |
 | `cost_variance_30d_pct` | `DOUBLE` | YES |
 | `anomaly_score` | `DOUBLE` | YES |
-| `is_anomaly` | `BIGINT` | YES |
+| `is_anomaly` | `INTEGER` | YES |
 | `currency` | `VARCHAR` | YES |
 | `tags` | `VARCHAR` | YES |
 
