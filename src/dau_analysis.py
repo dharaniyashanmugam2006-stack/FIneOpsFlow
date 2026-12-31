@@ -72,6 +72,7 @@ def run_dau_analysis():
             )
         """).fetchone()[0]
 
+        # Check duplicates using the exact four DAU-billing join keys.
         billing_duplicates = connection.execute("""
             SELECT COUNT(*)
             FROM (
@@ -79,8 +80,7 @@ def run_dau_analysis():
                     date,
                     cloud_provider,
                     account_id,
-                    project_id,
-                    UPPER(TRIM(currency)) AS currency
+                    project_id
                 FROM cloud_billing
                 GROUP BY ALL
                 HAVING COUNT(*) > 1
