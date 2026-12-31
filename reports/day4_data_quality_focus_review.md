@@ -134,7 +134,7 @@ Day 4 read-only raw-CSV verification.
 
 | Check | Result | Evidence |
 |---|---|---|
-| `net_cost = list_cost - discount_amount` | All **54,750** rows within `$0.01` tolerance; **40,940** exact matches; **13,810** rows differ by `$0.0001`; max absolute difference `$0.0001` | Phase 1 §6.3; SQL validation §4; profiling report §5 |
+| `net_cost = list_cost - discount_amount` | **Validation tolerance:** `$0.01` — the acceptable difference used for validation; all **54,750** rows passed within this tolerance. **Observed maximum difference:** `$0.0001` — the actual maximum difference found between `net_cost` and `list_cost - discount_amount`; **40,940** rows are exact matches and **13,810** rows differ by `$0.0001`. | Phase 1 §6.3; SQL validation §4; profiling report §5 |
 | Total `list_cost` | **$526,500.2138** | SQL validation §5; FOCUS validation V-10 |
 | Total `net_cost` | **$407,979.9963** | SQL validation §5; FOCUS pending review §8.1 |
 | Total `amortized_cost` | **$354,375.5043** | SQL validation §5; FOCUS pending review §8.1 |
@@ -143,6 +143,8 @@ Day 4 read-only raw-CSV verification.
 | Negative values in inspected cost/budget columns | **None found** (0 rows) | Profiling report §4; SQL validation §4 |
 | Zero or null budget amounts | **0** | SQL validation §4 |
 | `budget_utilization_pct = forecast_monthly_cost / budget_amount` | Holds as a ratio: **54,750** matching, **0** non-matching, max difference ≈ `0.00005`; values are ratio 0–1 (max 0.0354), not multiplied by 100 | Phase 1 §6.3; profiling report §6 |
+
+**Cost-formula tolerance vs observed difference:** the **validation tolerance is `$0.01`** (the acceptable difference used for validation), while the **observed maximum difference is `$0.0001`** (the actual largest difference found between `net_cost` and `list_cost - discount_amount`). These are distinct values and must not be confused.
 
 ### 2.8 Other relevant checks already performed
 
@@ -298,7 +300,7 @@ All four derive from the complete `date` column (54,750/54,750 rows; 365 distinc
 
 | FOCUS field | Candidate / proposal | Evidence or blocker |
 |---|---|---|
-| `BilledCost` | `net_cost` candidate | No invoice ID, total or payable reconciliation; formula `net_cost = list_cost − discount_amount` validated within `$0.0001`, but this does not prove invoiced `BilledCost` semantics |
+| `BilledCost` | `net_cost` candidate | No invoice ID, total or payable reconciliation; formula `net_cost = list_cost − discount_amount` validated within the `$0.01` validation tolerance with an observed maximum difference of `$0.0001`, but this does not prove invoiced `BilledCost` semantics |
 | `ContractedCost` | `net_cost` candidate | No contracted unit price, pricing quantity, contract or negotiated-price schedule; using `net_cost` for both `BilledCost` and `ContractedCost` is an unresolved conflict |
 | `EffectiveCost` | `amortized_cost` candidate | Amortisation method undocumented; no prepaid schedule or proportionality evidence; `amortized_cost` always below `net_cost` (ratio 0.5165–0.9997) is not proof; synthetic demo explicitly not equivalence evidence |
 | `ChargeCategory` | Constant `Usage` proposal | No charge-type column; all costs non-negative and dates complete do not prove all 54,750 rows are `Usage` rather than Purchase/Tax/Credit/Adjustment |
