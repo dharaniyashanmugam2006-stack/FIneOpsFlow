@@ -14,6 +14,43 @@
 
 ## 3. Column and schema verification
 
+## 3. Expected schema comparison
+
+Column names and data types are compared against the expected schema.
+
+### `cloud_billing`
+
+| Check | Result |
+|---|---|
+| Expected columns | 40 |
+| Actual columns | 40 |
+| Missing columns | None |
+| Unexpected columns | None |
+| Data type mismatches | 0 |
+| Schema comparison | PASS |
+
+### `daily_account_summary`
+
+| Check | Result |
+|---|---|
+| Expected columns | 15 |
+| Actual columns | 15 |
+| Missing columns | None |
+| Unexpected columns | None |
+| Data type mismatches | 0 |
+| Schema comparison | PASS |
+
+### `monthly_account_summary`
+
+| Check | Result |
+|---|---|
+| Expected columns | 15 |
+| Actual columns | 15 |
+| Missing columns | None |
+| Unexpected columns | None |
+| Data type mismatches | 0 |
+| Schema comparison | PASS |
+
 ### `cloud_billing`
 
 | Column | Data type | Nullable |
