@@ -1,8 +1,8 @@
-# Day 5 – dbt Setup and Billing–DAU Integration Report
+ï»¿# Day 5 â€“ dbt Setup and Billingâ€“DAU Integration Report
 
 ## 1. Project Overview
 
-Project: FinOpsFlow – Cloud Cost Intelligence and Unit Economics Engine
+Project: FinOpsFlow â€“ Cloud Cost Intelligence and Unit Economics Engine
 
 Objective:
 Set up dbt with DuckDB, create staging models for cloud billing and daily active-user data, develop an intermediate integration model, and validate data quality using dbt tests.
@@ -81,7 +81,9 @@ The following checks were performed:
 - NOT NULL validation
 - Composite-key uniqueness validation
 - Billing-to-DAU relationship validation
-- Synthetic DAU data validation
+- DAU-to-billing relationship validation
+- Active-user range validation (10â€“100 inclusive)
+- Synthetic DAU flag validation
 
 ### Join Key Validation
 
@@ -105,9 +107,9 @@ Results:
 
 - Models: 6
 - Seed: 1
-- Data tests: 32
-- Total executed resources: 39
-- Passed: 39
+- Data tests: 33
+- Total executed resources: 40
+- Passed: 40
 - Warnings: 0
 - Errors: 0
 
@@ -127,6 +129,6 @@ The dbt environment was successfully configured with DuckDB.
 
 Cloud billing and synthetic DAU staging models were created, and an intermediate model was developed to combine the datasets using validated composite keys.
 
-Data quality checks and the complete dbt build passed successfully with 39 out of 39 resources passing and no errors or warnings.
+Data quality checks and the complete dbt build passed successfully with 40 out of 40 resources passing and no errors or warnings.
 
 The project is ready for the next stage of analysis, subject to confirmation of the appropriate cost-allocation methodology.
