@@ -1,4 +1,4 @@
-version: 2
+﻿version: 2
 
 models:
   - name: stg_cloud_billing
@@ -58,5 +58,50 @@ models:
         data_tests:
           - not_null
       - name: currency
+        data_tests:
+          - not_null
+  - name: stg_dau
+    description: "Staging model for synthetic daily active-user data."
+    columns:
+      - name: date
+        data_tests:
+          - not_null
+      - name: cloud_provider
+        data_tests:
+          - not_null
+      - name: account_id
+        data_tests:
+          - not_null
+      - name: project_id
+        data_tests:
+          - not_null
+      - name: active_users
+        data_tests:
+          - not_null
+      - name: is_synthetic
+        data_tests:
+          - not_null
+
+
+
+  - name: int_billing_dau
+    description: "Intermediate model joining cloud billing records with synthetic daily active-user data. No cost allocation is performed."
+    columns:
+      - name: date
+        data_tests:
+          - not_null
+      - name: cloud_provider
+        data_tests:
+          - not_null
+      - name: account_id
+        data_tests:
+          - not_null
+      - name: project_id
+        data_tests:
+          - not_null
+      - name: active_users
+        data_tests:
+          - not_null
+      - name: is_synthetic
         data_tests:
           - not_null
