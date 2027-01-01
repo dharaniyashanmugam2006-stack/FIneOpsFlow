@@ -257,6 +257,7 @@ Requirements:
 - Avoid multiplying DAU counts when a project has multiple currency rows.
 
 Any future currency conversion must document its exchange-rate source, date and conversion policy.
+
 Before joining billing and DAU, validate that each (date, cloud_provider, account_id, project_id) key has only one billing currency. If multiple currencies exist for the same key, retain separate currency-specific cost rows and do not aggregate or sum the repeated DAU values across currencies. Any broader currency-level unit-economics calculation requires an approved currency conversion policy.
 
 ## 7. Proposed dbt Architecture
