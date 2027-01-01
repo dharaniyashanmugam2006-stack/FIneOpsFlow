@@ -265,30 +265,21 @@ Before joining billing and DAU, validate that each (date, cloud_provider, accoun
 The following structure is proposed for future implementation.
 
 ```text
-Raw Billing Source
-       |
-       v
-stg_cloud_billing
-       |
-       v
-int_billing_daily_project
-       |
-       |-------------------|
-                           |
-                           v
-                   int_billing_dau_daily_project
-                           ^
-                           |
-                   int_dau_daily_project
-                           ^
-                           |
-                     DAU Source
-                           |
-                           v
-                     stg_dau_daily
-                           |
-                           v
-           mart_cost_per_active_user
+Raw Billing Source                 DAU Source
+       |                               |
+       v                               v
+stg_cloud_billing                stg_dau_daily
+       |                               |
+       v                               v
+int_billing_daily_project        int_dau_daily_project
+       |                               |
+       |---------------|---------------|
+                       |
+                       v
+           int_billing_dau_daily_project
+                       |
+                       v
+             mart_cost_per_active_user
 ```
 
 ### 7.1 Existing Billing Staging
