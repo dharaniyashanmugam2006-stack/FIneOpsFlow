@@ -13,6 +13,7 @@ SELECT
     b.service,
     b.resource_type,
     b.net_cost,
+    b.list_cost,
     b.amortized_cost,
     b.currency,
     d.active_users,
