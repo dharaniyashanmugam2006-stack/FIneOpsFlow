@@ -20,7 +20,7 @@ SELECT
 
 FROM {{ ref('stg_cloud_billing') }} AS b
 
-INNER JOIN {{ ref('stg_dau') }} AS d
+LEFT JOIN {{ ref('stg_dau') }} AS d
     ON b.date = d.date
     AND b.cloud_provider = d.cloud_provider
     AND b.account_id = d.account_id
