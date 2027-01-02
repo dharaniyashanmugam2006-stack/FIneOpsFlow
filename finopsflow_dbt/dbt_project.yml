@@ -29,3 +29,14 @@ clean-targets:         # directories to be removed by `dbt clean`
 # In this example config, we tell dbt to build all models in the example/
 # directory as views. These settings can be overridden in the individual model
 # files using the `{{ config(...) }}` macro.
+
+seeds:
+  finopsflow_dbt:
+    dau_daily_synthetic:
+      +column_types:
+        date: DATE
+        cloud_provider: VARCHAR
+        account_id: VARCHAR
+        project_id: VARCHAR
+        active_users: INTEGER
+        is_synthetic: BOOLEAN
